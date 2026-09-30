@@ -32,7 +32,7 @@ Several AIs work in this folder. Each one only edits its own paths; everything e
 
 | Paths | Owner | Notes |
 |---|---|---|
-| `godot/ledger_core/`, `godot/tests/`, `godot/autoload/`, `godot/project.godot` | Claude Code | The rules engine, the API other code calls, and project settings (autoloads, input actions). Ask Claude for a new setting instead of editing `project.godot`. |
+| `godot/ledger_core/`, `godot/tests/`, `godot/autoload/`, `godot/project.godot`, `godot/assets/district/` | Claude Code | The rules engine, the API other code calls, and project settings (autoloads, input actions). Ask Claude for a new setting instead of editing `project.godot`. |
 | `godot/scenes/`, `godot/ui/` | Antigravity | Grey-box room, player, camera, interact prompt. Reads the Ledger only through `LedgerService`. |
 | `godot/content/dialogue/` | Freebuff (GLM 5.3 Flash) | Dialogue text only. Aashu approves tone before it counts. |
 | `godot/content/npc_rules.json`, canon docs | Aashu | Claude may edit `npc_rules.json` only with Aashu's approval. |
@@ -63,6 +63,12 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
 - 2026-09-30: Dahl's errand object is his late wife's grey shawl, left folded on the bed at their house. No lockers, no debt seizure.
 - 2026-09-30: district Rev 35 is the LOCKED baseline for the vertical slice. On import, drop the `ReviewLabel`, `REV5` and `LD` debug groups and the stray `deco_street_lamp` at the origin. Known issues left as-is until one tidy-up revision after the walkthrough: `Block_0` blocking the west road north of z -50, and the `WestCorridor_SouthGuideR` post mid-road. No district edits before then.
 - Task 3 starts only when Aashu says so.
+
+## Task 3 contract (district)
+- `res://assets/district/assessors_quarter_rev35.glb` is the locked Rev 35 district (byte-identical to Higgsfield; MD5 `f6ca09a7...`). Its import script already drops the debug groups and stray lamp and gives every mesh static collision. Instance it; never edit or re-export it.
+- Coordinates are metres, Y up, north = -Z, west = -X.
+- Anchors inside it (use their mesh bounds' centre): `PlayerStart` (-10, 83), `DahlMarker` (-58, -9), `AssessmentChamber_ExtractionPlinth` (0, -56.5). `PlayerStart` and `DahlMarker` are placeholder boxes with no collision; hide them in the game scene.
+- The district has 13 lights but no sky or environment; the game scene adds its own WorldEnvironment.
 
 ## Open questions (waiting on Aashu)
 - Choices made in the core without canon: Dahl's baseline dialogue is `personal`; `deposited`/`stolen` don't change NPC state yet.

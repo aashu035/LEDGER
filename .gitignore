@@ -5,7 +5,6 @@ env.local*
 
 # Godot generated
 godot/.godot/
-*.import
 *.uid.tmp
 
 # Large binaries and archives kept out of history
