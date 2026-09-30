@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/district.gd" id="1_hwacj"]
+[ext_resource type="PackedScene" path="res://assets/district/assessors_quarter_rev35.glb" id="2_6wfwi"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3_fd64s"]
+[ext_resource type="Script" path="res://scenes/player.gd" id="4_x0b0q"]
+[ext_resource type="PackedScene" path="res://scenes/dahl.tscn" id="5_786k6"]
+[ext_resource type="PackedScene" path="res://ui/hud.tscn" id="6_nbwdc"]
+[ext_resource type="Script" path="res://ui/hud.gd" id="7_es6ng"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_y5a44"]
+
+[sub_resource type="Sky" id="Sky_nmpkk"]
+sky_material = SubResource("ProceduralSkyMaterial_y5a44")
+
+[sub_resource type="Environment" id="Environment_rcq2r"]
+background_mode = 2
+sky = SubResource("Sky_nmpkk")
+ambient_light_source = 3
+
+[node name="District" type="Node3D" unique_id=2140571429]
+script = ExtResource("1_hwacj")
+
+[node name="AssessorsQuarter" type="Node3D" parent="." unique_id=871207416 instance=ExtResource("2_6wfwi")]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2007554503]
+environment = SubResource("Environment_rcq2r")
+
+[node name="Player" type="CharacterBody3D" parent="." unique_id=75355724 instance=ExtResource("3_fd64s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0.5, 83)
+script = ExtResource("4_x0b0q")
+
+[node name="Dahl" type="StaticBody3D" parent="." unique_id=1190732476 instance=ExtResource("5_786k6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -58, 0, -9)
+
+[node name="HUD" type="Control" parent="." unique_id=36307908 instance=ExtResource("6_nbwdc")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("7_es6ng")
