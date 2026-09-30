@@ -7,8 +7,13 @@ extends EditorScenePostImport
 
 ## Name prefixes (text before the first "_") of review/debug groups to drop.
 const EXCLUDED_GROUPS := ["ReviewLabel", "REV5", "LD"]
-## Exact names to drop: a stray catalog lamp left at the origin.
-const EXCLUDED_NAMES := ["deco_street_lamp"]
+## Exact names to drop: a stray catalog lamp left at the origin, and review
+## cameras outside the REV5 group (the first one would override the player's).
+const EXCLUDED_NAMES := [
+	"deco_street_lamp",
+	"Camera_DistrictStreet", "Camera_EyeLevel_R4", "Camera_TopDown_LD",
+	"Camera_TopDown_R4", "Camera_VerticalSlice",
+]
 ## Placeholder markers: kept for their positions, but you must be able to walk
 ## through them (the player spawns inside PlayerStart).
 const NO_COLLISION := ["PlayerStart", "DahlMarker"]

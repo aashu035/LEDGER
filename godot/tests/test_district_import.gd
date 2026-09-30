@@ -48,6 +48,13 @@ func test_debug_groups_and_stray_lamp_are_gone() -> void:
 	check_eq(leftovers, PackedStringArray(), "no ReviewLabel / REV5 / LD / deco_street_lamp nodes")
 
 
+func test_district_has_no_cameras() -> void:
+	var cameras := PackedStringArray()
+	for c in district.find_children("*", "Camera3D", true, false):
+		cameras.append(c.name)
+	check_eq(cameras, PackedStringArray(), "review cameras left in the district (they steal the player's view)")
+
+
 func test_nothing_else_was_dropped() -> void:
 	var meshes := district.find_children("*", "MeshInstance3D", true, false).size()
 	check_eq(meshes, MESHES_IN_REV35 - MESHES_DROPPED, "mesh count after import")

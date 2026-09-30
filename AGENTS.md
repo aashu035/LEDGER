@@ -61,7 +61,7 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
 ## Decisions (Aashu)
 - 2026-09-30: one extraction per memory, enforced in Ledger validation.
 - 2026-09-30: Dahl's errand object is his late wife's grey shawl, left folded on the bed at their house. No lockers, no debt seizure.
-- 2026-09-30: district Rev 35 is the LOCKED baseline for the vertical slice. On import, drop the `ReviewLabel`, `REV5` and `LD` debug groups and the stray `deco_street_lamp` at the origin. Known issues left as-is until one tidy-up revision after the walkthrough: `Block_0` blocking the west road north of z -50, and the `WestCorridor_SouthGuideR` post mid-road. No district edits before then.
+- 2026-09-30: district Rev 35 is the LOCKED baseline for the vertical slice. On import, drop the `ReviewLabel`, `REV5` and `LD` debug groups, the stray `deco_street_lamp` at the origin, and (added same day) the five review cameras `Camera_DistrictStreet`, `Camera_EyeLevel_R4`, `Camera_TopDown_LD`, `Camera_TopDown_R4`, `Camera_VerticalSlice`. The district contains no cameras. Known issues left as-is until one tidy-up revision after the walkthrough: `Block_0` blocking the west road north of z -50, and the `WestCorridor_SouthGuideR` post mid-road. No district edits before then.
 - Task 3 starts only when Aashu says so.
 
 ## Task 3 contract (district)
