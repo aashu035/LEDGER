@@ -5,7 +5,7 @@ extends TestCase
 const DISTRICT := "res://assets/district/assessors_quarter_rev35.glb"
 const Importer := preload("res://assets/district/district_import.gd")
 const MESHES_IN_REV35 := 287 # counted from the GLB file itself
-const MESHES_DROPPED := 20 # ReviewLabel 8, LD 3, deco_street_lamp 1, REV5 meshes 8
+const MESHES_DROPPED := 21 # ReviewLabel 8, LD 3, deco_street_lamp 1, REV5 meshes 8, Block_5 1
 
 var district: Node3D
 

@@ -13,6 +13,9 @@ const EXCLUDED_NAMES := [
 	"deco_street_lamp",
 	"Camera_DistrictStreet", "Camera_EyeLevel_R4", "Camera_TopDown_LD",
 	"Camera_TopDown_R4", "Camera_VerticalSlice",
+	# Massing block from before Rev 35 that encloses Dahl's stall and the street in
+	# front of it (invisible but solid). Aashu 2026-09-30; real fix in the tidy-up revision.
+	"Block_5",
 ]
 ## Placeholder markers: kept for their positions, but you must be able to walk
 ## through them (the player spawns inside PlayerStart).
