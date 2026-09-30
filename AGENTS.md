@@ -61,14 +61,14 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
 ## Decisions (Aashu)
 - 2026-09-30: one extraction per memory, enforced in Ledger validation.
 - 2026-09-30: Dahl's errand object is his late wife's grey shawl, left folded on the bed at their house. No lockers, no debt seizure.
-- 2026-09-30: district Rev 35 (frontage moved off the west road) is the working baseline, not locked. Ask Aashu before importing anything for task 3.
+- 2026-09-30: district Rev 35 is the LOCKED baseline for the vertical slice. On import, drop the `ReviewLabel`, `REV5` and `LD` debug groups and the stray `deco_street_lamp` at the origin. Known issues left as-is until one tidy-up revision after the walkthrough: `Block_0` blocking the west road north of z -50, and the `WestCorridor_SouthGuideR` post mid-road. No district edits before then.
+- Task 3 starts only when Aashu says so.
 
 ## Open questions (waiting on Aashu)
-- District Rev 35 is not locked yet. Treat the Higgsfield project as frozen: no edits without Aashu's approval.
 - Choices made in the core without canon: Dahl's baseline dialogue is `personal`; `deposited`/`stolen` don't change NPC state yet.
 
 ## Higgsfield 3D projects (connector; free plan, 0 credits)
-- District `070beb6b-1d45-4d85-ab8e-e42e2263cdc8`: FROZEN. No edits without Aashu's explicit approval. Rev 35 is the working baseline (not locked).
+- District `070beb6b-1d45-4d85-ab8e-e42e2263cdc8`: FROZEN. No edits without Aashu's explicit approval. Rev 35 is the locked baseline.
 - Imara `5a48b560-7202-41f4-9435-b12832882f21` "Imara Character Study": Rev 6. Source of truth is `LEDGER_handoff/imara_v6_build.py`.
 - Other projects (Asset Forge, AAA Realistic Character Asset Forge, Scratch 3D Character Reference) were made outside the Claude chat. Inspect before assuming anything.
 - Never spend credits without a `get_cost` preflight and Aashu's OK.
