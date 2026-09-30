@@ -86,6 +86,15 @@ func npc_state(target_id: String) -> NpcState:
 	return _rules.baseline(target_id)
 
 
+## The extraction a buy-back of target+tag would have to reference (a copy),
+## or null if that memory is not currently extracted.
+func open_extraction(target_id: String, memory_tag: String) -> MemoryEvent:
+	var event_id: String = _open_extractions.get(_key(target_id, memory_tag), "")
+	if event_id.is_empty():
+		return null
+	return (_by_id[event_id] as MemoryEvent).copy()
+
+
 func event_count() -> int:
 	return _events.size()
 

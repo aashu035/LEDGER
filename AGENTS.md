@@ -32,7 +32,7 @@ Several AIs work in this folder. Each one only edits its own paths; everything e
 
 | Paths | Owner | Notes |
 |---|---|---|
-| `godot/ledger_core/`, `godot/tests/`, `godot/autoload/` | Claude Code | The rules engine and the API other code calls. |
+| `godot/ledger_core/`, `godot/tests/`, `godot/autoload/`, `godot/project.godot` | Claude Code | The rules engine, the API other code calls, and project settings (autoloads, input actions). Ask Claude for a new setting instead of editing `project.godot`. |
 | `godot/scenes/`, `godot/ui/` | Antigravity | Grey-box room, player, camera, interact prompt. Reads the Ledger only through `LedgerService`. |
 | `godot/content/dialogue/` | Freebuff (GLM 5.3 Flash) | Dialogue text only. Aashu approves tone before it counts. |
 | `godot/content/npc_rules.json`, canon docs | Aashu | Claude may edit `npc_rules.json` only with Aashu's approval. |
@@ -44,12 +44,16 @@ Godot 4.7.2, GDScript. Project root is `godot/`. Unreal is dropped; don't port t
 Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger_core/` (see `godot/README.md`).
 
 ## Task 2 contract (grey-box room with Dahl)
-Claude writes `LedgerService` first, so the others can build against it:
+`LedgerService` is built and tested (autoloaded; call it from any scene):
 - Autoload `LedgerService` (`godot/autoload/ledger_service.gd`):
   - `extract(npc_id: String, memory_tag: String, weight_tier: String) -> String` ("" on success, else the reason it was refused)
   - `buy_back(npc_id: String, memory_tag: String) -> String`
   - `npc_state(npc_id: String) -> NpcState` (a copy; read `dialogue_state`, `available_quests`, `active_extracted_tags`)
   - signal `npc_changed(npc_id: String)`
+  - `dialogue_lines(npc_id: String) -> PackedStringArray` (lines for the NPC's current `dialogue_state`; empty if none written yet)
+  - The save log is `user://ledger.ndjson` and persists between runs. Extract / buy-back can be repeated in any order the rules allow.
+- Input: use the `interact` action (E). `ui_accept` is Space/Enter and is also jump.
+- Dahl's memory: `memory_tag = "grief.wife_death"`, `weight_tier = "core"`.
 - Dialogue files: `godot/content/dialogue/<npc_id>.json`, keyed by `dialogue_state`, each a list of lines. For Dahl the keys are `personal`, `cold_efficient` and `restored_but_changed`.
 - Scenes choose what to show from `npc_state(id)` only. No scene keeps its own "was extracted" flag.
 

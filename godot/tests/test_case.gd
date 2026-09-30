@@ -5,6 +5,7 @@ extends RefCounted
 var failures: PackedStringArray = []
 var checks: int = 0
 var _temp_files: PackedStringArray = []
+var _nodes: Array[Node] = []
 
 
 func check(condition: bool, message: String) -> void:
@@ -43,7 +44,16 @@ func read_text(path: String) -> String:
 	return FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
 
 
+## Frees the node after the test (nodes are not reference counted).
+func track(node: Node) -> Node:
+	_nodes.append(node)
+	return node
+
+
 func cleanup() -> void:
+	for node in _nodes:
+		if is_instance_valid(node):
+			node.free()
 	for path in _temp_files:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
