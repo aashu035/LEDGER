@@ -4,7 +4,7 @@ extends StaticBody3D
 var player_in_range = false
 var hud_node: Control
 
-const NPC_ID = "dahl_merchant"
+const NPC_ID = "npc.dahl_merchant"
 const MEMORY_TAG = "grief.wife_death"
 const WEIGHT_TIER = "core"
 
@@ -21,12 +21,17 @@ func _on_body_entered(body):
 	if body.name == "Player":
 		player_in_range = true
 		_update_hud_prompt()
+		if LedgerService and hud_node:
+			var lines = LedgerService.dialogue_lines(NPC_ID)
+			if lines.size() > 0:
+				hud_node.show_dialogue(lines[0])
 
 func _on_body_exited(body):
 	if body.name == "Player":
 		player_in_range = false
 		if hud_node:
 			hud_node.hide_prompt()
+			hud_node.hide_dialogue()
 
 func _update_hud_prompt():
 	if not player_in_range or not hud_node or not LedgerService:
@@ -45,6 +50,8 @@ func _on_npc_changed(id: String):
 			var lines = LedgerService.dialogue_lines(NPC_ID)
 			if lines.size() > 0:
 				print(NPC_ID, " says: ", lines[0])
+				if hud_node:
+					hud_node.show_dialogue(lines[0])
 
 func _input(event):
 	if player_in_range and event.is_action_pressed("interact"):
