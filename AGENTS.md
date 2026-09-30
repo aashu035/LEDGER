@@ -52,7 +52,7 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
   - signal `npc_changed(npc_id: String)`
   - `dialogue_lines(npc_id: String) -> PackedStringArray` (lines for the NPC's current `dialogue_state`; empty if none written yet)
   - The save log is `user://ledger.ndjson` and persists between runs. Extract / buy-back can be repeated in any order the rules allow.
-- Input: use the `interact` action (E). `ui_accept` is Space/Enter and is also jump.
+- Input: use the `interact` action (E). `ui_accept` is Space/Enter and is also jump. Movement actions `move_forward` / `move_back` / `move_left` / `move_right` are bound to WASD and the arrow keys.
 - Dahl's memory: `memory_tag = "grief.wife_death"`, `weight_tier = "core"`.
 - Dialogue files: `godot/content/dialogue/<npc_id>.json`, keyed by `dialogue_state`, each a list of lines. For Dahl the keys are `personal`, `cold_efficient` and `restored_but_changed`.
 - Scenes choose what to show from `npc_state(id)` only. No scene keeps its own "was extracted" flag.
