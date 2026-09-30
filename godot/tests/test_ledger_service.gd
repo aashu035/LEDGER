@@ -86,6 +86,32 @@ func test_broken_rules_block_all_writes() -> void:
 	check_has(svc.extract(DAHL, GRIEF, "core"), "not found", "extract refused")
 
 
+func test_shipped_dahl_dialogue_covers_every_state() -> void:
+	var path := "res://content/dialogue/%s.json" % DAHL
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	check_eq(typeof(data), TYPE_DICTIONARY, "%s parses as an object" % path)
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	var expected := ["cold_efficient", "personal", "restored_but_changed"]
+	var keys: Array = data.keys()
+	keys.sort()
+	check_eq(keys, expected, "exactly the three Dahl states")
+	var svc := service(temp_path("svc_real_dialogue"))
+	var seen := {}
+	for step in ["start", "extract", "buy_back"]:
+		if step == "extract":
+			svc.extract(DAHL, GRIEF, "core")
+		elif step == "buy_back":
+			svc.buy_back(DAHL, GRIEF)
+		var state: String = svc.npc_state(DAHL).dialogue_state
+		var lines: PackedStringArray = svc.dialogue_lines(DAHL)
+		seen[state] = true
+		check(lines.size() > 0, "real file has lines for '%s'" % state)
+		for line in lines:
+			check(not line.strip_edges().is_empty(), "no blank line in '%s'" % state)
+	check_eq(seen.size(), 3, "walked through all three states")
+
+
 func test_dialogue_lines_follow_dialogue_state() -> void:
 	var dir := "user://test_tmp/dialogue_%d" % Time.get_ticks_usec()
 	var file := dir + "/" + DAHL + ".json"
