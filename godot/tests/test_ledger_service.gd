@@ -70,6 +70,15 @@ func test_state_survives_restart_and_ids_stay_unique() -> void:
 	check_eq(third.npc_state(DAHL).dialogue_state, "restored_but_changed", "final state")
 
 
+func test_unknown_npc_id_is_refused() -> void:
+	var path := temp_path("svc_unknown")
+	var svc := service(path)
+	var changed := changes_of(svc)
+	check_has(svc.extract("dahl_merchant", GRIEF, "core"), "unknown npc 'dahl_merchant'", "typo'd id")
+	check_eq(changed, [], "nothing emitted")
+	check_eq(read_text(path), "", "nothing written")
+
+
 func test_broken_log_blocks_all_writes() -> void:
 	var path := temp_path("svc_broken")
 	write_text(path, "{not json\n")

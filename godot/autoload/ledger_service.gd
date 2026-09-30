@@ -15,6 +15,7 @@ const DISTRICT := "assessors_quarter"
 var startup_error: String = ""
 
 var _ledger: Ledger
+var _rules: NpcRules
 var _dialogue_dir: String = DEFAULT_DIALOGUE_DIR
 
 
@@ -29,12 +30,12 @@ func _ready() -> void:
 ## Loads rules and replays the log. Returns "" or the reason it could not start.
 func setup(rules_path: String, log_path: String, dialogue_dir: String) -> String:
 	_dialogue_dir = dialogue_dir
-	var rules := NpcRules.from_file(rules_path)
-	if not rules.load_error.is_empty():
+	_rules = NpcRules.from_file(rules_path)
+	if not _rules.load_error.is_empty():
 		_ledger = Ledger.new(NpcRules.new())
-		startup_error = rules.load_error
+		startup_error = _rules.load_error
 		return startup_error
-	_ledger = Ledger.new(rules, LedgerLog.new(log_path))
+	_ledger = Ledger.new(_rules, LedgerLog.new(log_path))
 	startup_error = _ledger.load_from_log()
 	return startup_error
 
@@ -43,6 +44,10 @@ func setup(rules_path: String, log_path: String, dialogue_dir: String) -> String
 func extract(npc_id: String, memory_tag: String, weight_tier: String) -> String:
 	if not startup_error.is_empty():
 		return startup_error
+	# Every NPC a scene can touch must exist in content, so a mistyped id fails
+	# loudly instead of quietly recording events against a nobody.
+	if not _rules.has_npc(npc_id):
+		return "unknown npc '%s' (not in npc_rules.json)" % npc_id
 	return _record(_new_event(npc_id, memory_tag, weight_tier, "extracted", ""))
 
 
