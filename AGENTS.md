@@ -1,0 +1,66 @@
+# LEDGER — rules for every AI agent in this repo
+
+Read this whole file before doing anything. It applies to Claude Code, Antigravity, Freebuff (GLM) and any other tool.
+
+Owner: Aashu (solo dev). LEDGER is a narrative action-RPG (18+ tone): in the City of Arrears memories are currency, and the protagonist Imara repossesses them. Scope is an honest vertical slice: one district (The Assessor's Quarter), stylized indie quality. Not GTA/RDR scale.
+
+## Canon
+Source of truth, in this folder: `LEDGER_GDD.md`, `LEDGER_TDD.md`, `LEDGER_Narrative_Bible.md`, `LEDGER_Level_Design_Assessors_Quarter.md`.
+Anything called a "patch", "handoff" or "proposal" (including `LEDGER_handoff/`) is NOT canon until Aashu says so.
+
+## Design rules (non-negotiable)
+1. Pillars: every mechanic touches memory; no morality meter, only consequence; the world remembers what you take.
+2. Event sourcing (TDD): the Ledger is an append-only event log (L1). NPC state, quests and faction standing are projections derived from it (L2). Presentation only reads projections (L3). Never add a separate flag for a fact the Ledger already records.
+3. A buy-back is a NEW event linking to the original extraction. It never deletes history. Result: `restored_but_changed`.
+4. Dahl: extracting `grief.wife_death` (core) gives `dialogue_state = cold_efficient`, adds the tag to `active_extracted_tags`, and the `grief_errand` quest disappears with no failure message.
+5. Beat A (clean tutorial extraction) happens in the Assessment Chamber inside Assessor Hall, NOT Ledger Row. West side going north: South Gate -> Memory Exchange -> Ledger Row.
+6. Tone: violence, dark themes and emotional weight are fine. No explicit sexual content; intimacy only by implication.
+
+Imara: plain, tired, slightly hunched. Asymmetric coat (heavy wool one side, sheer "unravelling static" the other). One bare, scarred extraction hand with memory-gold fingertips (gold is reserved for memory; the world is grey/rust). A sealed locket she never opens (her mother's voice).
+
+## Working rules
+- Done means verified by running: `./run_tests.ps1` passes (exit 0), or a render/screenshot was actually inspected. Show the output. A tool saying "PASS" or "succeeded" is a claim, not evidence.
+- Commit after each working step, and commit only your own paths (`git add <your folder>`). Never `git add -A` / `git add .`, never rewrite history (no amend, rebase or force-push).
+- Write code, tests and short notes. No governance or audit documents.
+- Design decisions (story, tone, what an NPC does) belong to Aashu. Ask; don't decide.
+- Don't mutate frozen or shared assets. Propose the change and wait for approval.
+- Never commit or print credentials (`higgsfield's.txt` is gitignored for that reason).
+- Hardware is limited (RTX 2050 4GB, 12GB RAM, C: nearly full). Don't install large tools or SDKs without asking.
+
+## Who works where
+Several AIs work in this folder. Each one only edits its own paths; everything else is read-only for it.
+
+| Paths | Owner | Notes |
+|---|---|---|
+| `godot/ledger_core/`, `godot/tests/`, `godot/autoload/` | Claude Code | The rules engine and the API other code calls. |
+| `godot/scenes/`, `godot/ui/` | Antigravity | Grey-box room, player, camera, interact prompt. Reads the Ledger only through `LedgerService`. |
+| `godot/content/dialogue/` | Freebuff (GLM 5.3 Flash) | Dialogue text only. Aashu approves tone before it counts. |
+| `godot/content/npc_rules.json`, canon docs | Aashu | Claude may edit `npc_rules.json` only with Aashu's approval. |
+
+If you need a change in a path you don't own, write down what you need and stop; don't edit it.
+
+## Engine
+Godot 4.7.2, GDScript. Project root is `godot/`. Unreal is dropped; don't port the Unreal adapter from `LEDGER_handoff/`.
+Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger_core/` (see `godot/README.md`).
+
+## Task 2 contract (grey-box room with Dahl)
+Claude writes `LedgerService` first, so the others can build against it:
+- Autoload `LedgerService` (`godot/autoload/ledger_service.gd`):
+  - `extract(npc_id: String, memory_tag: String, weight_tier: String) -> String` ("" on success, else the reason it was refused)
+  - `buy_back(npc_id: String, memory_tag: String) -> String`
+  - `npc_state(npc_id: String) -> NpcState` (a copy; read `dialogue_state`, `available_quests`, `active_extracted_tags`)
+  - signal `npc_changed(npc_id: String)`
+- Dialogue files: `godot/content/dialogue/<npc_id>.json`, keyed by `dialogue_state`, each a list of lines. For Dahl the keys are `personal`, `cold_efficient` and `restored_but_changed`.
+- Scenes choose what to show from `npc_state(id)` only. No scene keeps its own "was extracted" flag.
+
+## Open questions (waiting on Aashu)
+- The district Higgsfield project `070beb6b-1d45-4d85-ab8e-e42e2263cdc8` is at Rev 35 (`rev35_dahl_boundary_spatialization`), but the freeze was declared at Rev 28. Which revision is canon? Treat the project as frozen either way.
+- `LedgerRow_Frontage` (solid 42x4x5.6 box) blocks `Road_WestCorridor`. The suggested fix (narrow or move it) is not approved.
+- Choices made in the core without canon: Dahl's baseline dialogue is `personal`; re-extracting a restored memory removes it from `restored_tags`; a memory that is currently extracted can't be extracted again; `deposited`/`stolen` don't change NPC state yet.
+
+## Higgsfield 3D projects (connector; free plan, 0 credits)
+- District `070beb6b-1d45-4d85-ab8e-e42e2263cdc8`: FROZEN. No edits without Aashu's explicit approval.
+- Imara `5a48b560-7202-41f4-9435-b12832882f21` "Imara Character Study": Rev 6. Source of truth is `LEDGER_handoff/imara_v6_build.py`.
+- Other projects (Asset Forge, AAA Realistic Character Asset Forge, Scratch 3D Character Reference) were made outside the Claude chat. Inspect before assuming anything.
+- Never spend credits without a `get_cost` preflight and Aashu's OK.
+- Local `.blend` files are read-only until Aashu asks otherwise.
