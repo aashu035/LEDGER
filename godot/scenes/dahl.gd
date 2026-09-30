@@ -38,7 +38,9 @@ func _update_hud_prompt():
 		return
 		
 	var state = LedgerService.npc_state(NPC_ID)
-	if MEMORY_TAG in state.active_extracted_tags:
+	if MEMORY_TAG in state.restored_tags:
+		hud_node.hide_prompt()
+	elif MEMORY_TAG in state.active_extracted_tags:
 		hud_node.show_prompt("Press E to buy back")
 	else:
 		hud_node.show_prompt("Press E to extract")
@@ -60,6 +62,9 @@ func _input(event):
 			return
 			
 		var state = LedgerService.npc_state(NPC_ID)
+		if MEMORY_TAG in state.restored_tags:
+			return
+			
 		var result = ""
 		
 		if MEMORY_TAG in state.active_extracted_tags:
