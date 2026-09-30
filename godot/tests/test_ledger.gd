@@ -143,19 +143,48 @@ func test_cannot_extract_a_memory_that_is_already_gone() -> void:
 	check_eq(ledger.event_count(), 1, "nothing recorded")
 
 
-func test_extract_again_after_buy_back() -> void:
-	var ledger := Ledger.new(rules)
+func test_one_extraction_per_memory() -> void:
+	var path := temp_path("once")
+	var ledger := disk_ledger(path)
 	ledger.record(event("evt-001", "extracted"))
 	ledger.record(event("evt-002", "bought_back", "evt-001"))
-	check_eq(ledger.record(event("evt-003", "extracted")), "", "re-extraction accepted")
-	var state := ledger.npc_state(DAHL)
-	check_eq(state.active_extracted_tags, PackedStringArray([GRIEF]), "extracted again")
-	check_eq(state.restored_tags, PackedStringArray(), "no longer counts as restored")
-	check_eq(state.dialogue_state, "cold_efficient", "cold again")
-	check_has(ledger.record(event("evt-004", "bought_back", "evt-001")), "already bought back", "stale link")
-	check_eq(ledger.record(event("evt-005", "bought_back", "evt-003")), "", "buy-back of the new extraction")
-	check_eq(ledger.npc_state(DAHL).dialogue_state, "restored_but_changed", "restored again")
-	check_eq(ledger.rebuild_states(), ledger.states_snapshot(), "rebuild == live")
+	var before := read_text(path)
+	check_has(ledger.record(event("evt-003", "extracted")), "one extraction per memory", "re-extraction refused")
+	check_eq(read_text(path), before, "nothing written")
+	check_eq(ledger.npc_state(DAHL).dialogue_state, "restored_but_changed", "Dahl stays restored")
+	check_eq(ledger.record(event("evt-003", "extracted", "", "joy.first_sale")), "", "a different memory is fine")
+
+
+func test_log_with_re_extraction_refuses_to_load() -> void:
+	var path := temp_path("reextract_log")
+	var lines := [
+		event("evt-001", "extracted").to_json_line(),
+		event("evt-002", "bought_back", "evt-001").to_json_line(),
+		event("evt-003", "extracted").to_json_line(),
+	]
+	write_text(path, "\n".join(lines) + "\n")
+	var ledger := disk_ledger(path)
+	check_has(ledger.load_from_log(), "line 3:", "load names the offending line")
+	check_eq(ledger.event_count(), 0, "nothing loaded")
+
+
+func test_projection_still_replays_extract_buy_back_extract() -> void:
+	# Validation forbids this sequence, but the reducer must stay correct if the
+	# rule is ever relaxed (e.g. a story beat that re-takes a memory).
+	var events: Array[MemoryEvent] = [
+		event("evt-001", "extracted"),
+		event("evt-002", "bought_back", "evt-001"),
+		event("evt-003", "extracted"),
+	]
+	var state: Dictionary = NpcProjection.rebuild(events, rules)[DAHL].to_dict()
+	check_eq(state["active_extracted_tags"], PackedStringArray([GRIEF]), "extracted again")
+	check_eq(state["restored_tags"], PackedStringArray(), "no longer counts as restored")
+	check_eq(state["dialogue_state"], "cold_efficient", "cold again")
+	check(is_equal_approx(state["mood_modifier"], -0.8), "mood applied twice, got %s" % state["mood_modifier"])
+	events.append(event("evt-004", "bought_back", "evt-003"))
+	state = NpcProjection.rebuild(events, rules)[DAHL].to_dict()
+	check_eq(state["dialogue_state"], "restored_but_changed", "restored again")
+	check_eq(state["restored_tags"], PackedStringArray([GRIEF]), "restored_tags again")
 
 
 func test_malformed_event_is_rejected() -> void:

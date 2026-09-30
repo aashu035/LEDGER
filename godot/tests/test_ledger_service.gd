@@ -63,11 +63,19 @@ func test_state_survives_restart_and_ids_stay_unique() -> void:
 	first.buy_back(DAHL, GRIEF)
 	var second := service(path)
 	check_eq(second.npc_state(DAHL).dialogue_state, "restored_but_changed", "state after restart")
-	check_eq(second.extract(DAHL, GRIEF, "core"), "", "re-extract after restart (no duplicate id)")
-	check_eq(second.buy_back(DAHL, GRIEF), "", "buy back again")
+	check_has(second.extract(DAHL, GRIEF, "core"), "one extraction per memory", "rule holds after restart")
 	var third := service(path)
-	check_eq(third.startup_error, "", "log with 4 events reloads cleanly")
+	check_eq(third.startup_error, "", "log reloads cleanly")
 	check_eq(third.npc_state(DAHL).dialogue_state, "restored_but_changed", "final state")
+	check_eq(read_text(path).split("\n", false).size(), 2, "still two events")
+
+
+func test_new_event_ids_continue_after_restart() -> void:
+	var path := temp_path("svc_ids")
+	service(path).extract(DAHL, GRIEF, "core")
+	check_eq(service(path).buy_back(DAHL, GRIEF), "", "second session's event gets a fresh id")
+	var lines := read_text(path).split("\n", false)
+	check(MemoryEvent.from_json_line(lines[0]).event_id != MemoryEvent.from_json_line(lines[1]).event_id, "ids differ")
 
 
 func test_unknown_npc_id_is_refused() -> void:

@@ -10,6 +10,9 @@ var _by_id := {} # event_id -> MemoryEvent
 ## One open extraction per target+tag: "target_id|memory_tag" -> event_id.
 ## A buy-back closes it, which is how a second buy-back gets rejected.
 var _open_extractions := {}
+## Every target+tag ever extracted -> first extraction's event_id.
+## One extraction per memory: a bought-back memory can't be taken again.
+var _ever_extracted := {}
 var _states := {} # target_id -> NpcState
 
 
@@ -76,6 +79,9 @@ func validate(event: MemoryEvent) -> String:
 	if event.action == "extracted" and _open_extractions.has(open_key):
 		return "'%s' is already extracted from %s (event '%s')" % [
 			event.memory_tag, event.target_id, _open_extractions[open_key]]
+	if event.action == "extracted" and _ever_extracted.has(open_key):
+		return "'%s' was already extracted from %s once (event '%s'); one extraction per memory" % [
+			event.memory_tag, event.target_id, _ever_extracted[open_key]]
 	return ""
 
 
@@ -124,6 +130,7 @@ func _accept(event: MemoryEvent) -> void:
 	var open_key := _key(event.target_id, event.memory_tag)
 	if event.action == "extracted":
 		_open_extractions[open_key] = event.event_id
+		_ever_extracted[open_key] = event.event_id
 	elif event.action == "bought_back":
 		_open_extractions.erase(open_key)
 	if not _states.has(event.target_id):
@@ -135,6 +142,7 @@ func _clear() -> void:
 	_events.clear()
 	_by_id.clear()
 	_open_extractions.clear()
+	_ever_extracted.clear()
 	_states.clear()
 
 

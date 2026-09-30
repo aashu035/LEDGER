@@ -56,14 +56,19 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
 - Dahl's memory: `memory_tag = "grief.wife_death"`, `weight_tier = "core"`.
 - Dialogue files: `godot/content/dialogue/<npc_id>.json`, keyed by `dialogue_state`, each a list of lines. For Dahl the keys are `personal`, `cold_efficient` and `restored_but_changed`.
 - Scenes choose what to show from `npc_state(id)` only. No scene keeps its own "was extracted" flag.
+- One extraction per memory: a tag in `active_extracted_tags` can be bought back; a tag in `restored_tags` can never be extracted again, so show no extract prompt for it.
+
+## Decisions (Aashu)
+- 2026-09-30: one extraction per memory, enforced in Ledger validation.
+- 2026-09-30: Dahl's errand object is his late wife's grey shawl, left folded on the bed at their house. No lockers, no debt seizure.
+- 2026-09-30: district Rev 35 (frontage moved off the west road) is the working baseline, not locked. Ask Aashu before importing anything for task 3.
 
 ## Open questions (waiting on Aashu)
-- The district Higgsfield project `070beb6b-1d45-4d85-ab8e-e42e2263cdc8` is at Rev 35 (`rev35_dahl_boundary_spatialization`), but the freeze was declared at Rev 28. Which revision is canon? Treat the project as frozen either way.
-- `LedgerRow_Frontage` (solid 42x4x5.6 box) blocks `Road_WestCorridor`. The suggested fix (narrow or move it) is not approved.
-- Choices made in the core without canon: Dahl's baseline dialogue is `personal`; re-extracting a restored memory removes it from `restored_tags`; a memory that is currently extracted can't be extracted again; `deposited`/`stolen` don't change NPC state yet.
+- District Rev 35 is not locked yet. Treat the Higgsfield project as frozen: no edits without Aashu's approval.
+- Choices made in the core without canon: Dahl's baseline dialogue is `personal`; `deposited`/`stolen` don't change NPC state yet.
 
 ## Higgsfield 3D projects (connector; free plan, 0 credits)
-- District `070beb6b-1d45-4d85-ab8e-e42e2263cdc8`: FROZEN. No edits without Aashu's explicit approval.
+- District `070beb6b-1d45-4d85-ab8e-e42e2263cdc8`: FROZEN. No edits without Aashu's explicit approval. Rev 35 is the working baseline (not locked).
 - Imara `5a48b560-7202-41f4-9435-b12832882f21` "Imara Character Study": Rev 6. Source of truth is `LEDGER_handoff/imara_v6_build.py`.
 - Other projects (Asset Forge, AAA Realistic Character Asset Forge, Scratch 3D Character Reference) were made outside the Claude chat. Inspect before assuming anything.
 - Never spend credits without a `get_cost` preflight and Aashu's OK.

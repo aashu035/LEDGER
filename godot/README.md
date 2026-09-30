@@ -14,10 +14,9 @@ Run the tests from the repo root: `./run_tests.ps1` (exit 0 = all passed).
 ## Rules enforced (each has a test)
 - Duplicate `event_id` rejected; nothing is written.
 - Buy-back must link an extraction with the same target, tag and tier that is not already bought back.
-- A memory that is currently extracted can't be extracted again (re-extraction after a buy-back is fine).
+- One extraction per memory (Aashu, 2026-09-30): once a target+tag has been extracted it can never be extracted again, even after a buy-back. The projection itself still handles extract -> buy-back -> extract correctly (tested), so the rule can be relaxed later in validation alone.
 - A log that breaks any rule, or has a malformed line, refuses to load (error names the line).
 
 ## Choices not taken from canon (change if wrong)
 - Dahl's baseline dialogue is `personal` (Level Design §13), not the C++ `default`.
-- Re-extracting a restored memory removes it from `restored_tags` again.
 - `deposited` / `stolen` have no NPC-side effect yet, same as the C++ core.
