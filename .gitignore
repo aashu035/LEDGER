@@ -1,0 +1,17 @@
+# Credentials: never commit
+higgsfield's.txt
+*.env
+env.local*
+
+# Godot generated
+godot/.godot/
+*.import
+*.uid.tmp
+
+# Large binaries and archives kept out of history
+*.blend
+*.blend1
+*.zip
+
+# Local tool folders
+.freebuff/
