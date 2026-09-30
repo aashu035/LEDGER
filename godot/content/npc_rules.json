@@ -1,0 +1,18 @@
+{
+	"npc.dahl_merchant": {
+		"baseline": {
+			"dialogue_state": "personal",
+			"mood_modifier": 0.0,
+			"available_quests": ["grief_errand"]
+		},
+		"reactions": {
+			"grief.wife_death": {
+				"extracted": {
+					"dialogue_state": "cold_efficient",
+					"mood_delta": -0.4,
+					"remove_quests": ["grief_errand"]
+				}
+			}
+		}
+	}
+}
