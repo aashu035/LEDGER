@@ -22,6 +22,18 @@ func test_unknown_action_in_content_fails() -> void:
 	check_has(NpcRules.from_file(path).load_error, "unknown action", "bad action name")
 
 
+func test_path_like_npc_ids_are_rejected_in_content() -> void:
+	# Second line of defence behind LedgerService's allowlist: even a tampered
+	# rules file can't put a path-like id on the allowlist.
+	for bad_id in ["../secret", "npc/../../x", "npc\\x", "..", "npc..x", "C:x", ""]:
+		var path := temp_path("rules_id", "json")
+		write_text(path, JSON.stringify({bad_id: {}}))
+		check_has(NpcRules.from_file(path).load_error, "must be lowercase", "id '%s'" % bad_id)
+	var ok := temp_path("rules_ok", "json")
+	write_text(ok, JSON.stringify({"npc.dahl_merchant": {}, "npc.rees_2": {}}))
+	check_eq(NpcRules.from_file(ok).load_error, "", "normal ids still load")
+
+
 func test_missing_file_is_an_error() -> void:
 	check_has(NpcRules.from_file("res://content/nope.json").load_error, "not found", "missing file")
 

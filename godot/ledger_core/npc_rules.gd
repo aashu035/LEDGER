@@ -60,7 +60,12 @@ func reaction(target_id: String, memory_tag: String, action: String) -> Dictiona
 static func _validate(data: Variant) -> String:
 	if typeof(data) != TYPE_DICTIONARY:
 		return "rules root must be an object"
+	# Ids become file names (content/dialogue/<id>.json), so they must be plain
+	# dotted names: no slashes, no "..", nothing that can leave the folder.
+	var id_shape := RegEx.create_from_string("^[a-z0-9_]+(\\.[a-z0-9_]+)*$")
 	for npc_id: String in data:
+		if id_shape.search(npc_id) == null:
+			return "npc id '%s' must be lowercase letters, digits, '_' and single dots" % npc_id
 		var npc: Variant = data[npc_id]
 		if typeof(npc) != TYPE_DICTIONARY:
 			return "%s: must be an object" % npc_id

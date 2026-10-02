@@ -31,6 +31,12 @@ class EngineLog extends Logger:
 
 
 func _initialize() -> void:
+	# Run once the tree is live, so scenes added by a test get _ready() and
+	# signals like a real game; from _initialize they would stay inert.
+	_run.call_deferred()
+
+
+func _run() -> void:
 	var engine_log := EngineLog.new()
 	OS.add_logger(engine_log)
 	var passed := 0

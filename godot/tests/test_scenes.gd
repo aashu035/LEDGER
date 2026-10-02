@@ -62,6 +62,38 @@ func test_f5_opens_the_district() -> void:
 	check_eq(ProjectSettings.get_setting("application/run/main_scene"), DISTRICT, "main scene")
 
 
+## Drives dahl.gd itself (not the service) through extract -> buy-back -> E again,
+## on a temp save, and checks what the HUD shows at each step.
+func test_dahl_prompt_follows_the_ledger_and_hides_after_buy_back() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var svc := tree.root.get_node("LedgerService")
+	var log_path := temp_path("scene_prompt")
+	check_eq(svc.setup("res://content/npc_rules.json", log_path, "res://content/dialogue"), "", "service on temp save")
+	var room := scene(ROOM)
+	tree.root.add_child(room)
+	var dahl := room.get_node("Dahl")
+	var prompt := room.get_node("HUD/InteractPrompt") as Label
+	var press := InputEventAction.new()
+	press.action = "interact"
+	press.pressed = true
+
+	dahl.set("player_in_range", true)
+	dahl.call("_update_hud_prompt")
+	check(prompt.visible and prompt.text == "Press E to extract", "fresh: '%s' visible=%s" % [prompt.text, prompt.visible])
+	dahl.call("_input", press)
+	check_eq(svc.npc_state("npc.dahl_merchant").dialogue_state, "cold_efficient", "E extracts")
+	check(prompt.visible and prompt.text == "Press E to buy back", "extracted: '%s'" % prompt.text)
+	dahl.call("_input", press)
+	check_eq(svc.npc_state("npc.dahl_merchant").dialogue_state, "restored_but_changed", "E buys back")
+	check(not prompt.visible, "restored: no prompt")
+	dahl.call("_input", press)
+	check(not prompt.visible, "E after buy-back: still no prompt")
+	check_eq(read_text(log_path).split("\n", false).size(), 2, "E after buy-back writes nothing")
+
+	tree.root.remove_child(room)
+	svc.setup(svc.DEFAULT_RULES, svc.DEFAULT_LOG, svc.DEFAULT_DIALOGUE_DIR)
+
+
 func test_room_camera_and_dahl() -> void:
 	var room := scene(ROOM)
 	if room == null:
