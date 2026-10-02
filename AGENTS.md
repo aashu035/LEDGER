@@ -75,6 +75,8 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
 - The district has 13 lights but no sky or environment; the game scene adds its own WorldEnvironment.
 
 ## Open questions (waiting on Aashu)
+- Camera: first person hides Dahl behind his counter (counter top y 2.95 on a 1.3 m base, eye height 1.5). Either third person for the whole game, or keep first person and lower the stall in the tidy-up revision. Not a code defect; don't change the camera until Aashu decides.
+- Beat A: canon orders the beats (clean extraction, then Dahl) but defines no Beat A target, memory, or Dahl lock. `LEDGER_Act1_StateMachine_v0.1`, `LEDGER_LDD8_Trigger_Patch_v0.1` and the Rev36 handoff are not in this folder and are not canon. Don't build a gate until Aashu approves a source.
 - Choices made in the core without canon: Dahl's baseline dialogue is `personal`; `deposited`/`stolen` don't change NPC state yet.
 
 ## Higgsfield 3D projects (connector; free plan, 0 credits)
