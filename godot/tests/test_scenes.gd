@@ -58,6 +58,10 @@ func check_dahl_can_be_talked_to(root: Node, path: String) -> void:
 	check(script != null, "%s: Dahl has a script" % path)
 
 
+func test_f5_opens_the_district() -> void:
+	check_eq(ProjectSettings.get_setting("application/run/main_scene"), DISTRICT, "main scene")
+
+
 func test_room_camera_and_dahl() -> void:
 	var room := scene(ROOM)
 	if room == null:
