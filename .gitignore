@@ -7,7 +7,9 @@ env.local*
 godot/.godot/
 *.uid.tmp
 
-# Large binaries and archives kept out of history
+# Large binaries, installers and archives kept out of history
+*.msi
+*.exe
 *.blend
 *.blend1
 *.zip

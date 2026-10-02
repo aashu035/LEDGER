@@ -27,17 +27,21 @@ Imara: plain, tired, slightly hunched. Asymmetric coat (heavy wool one side, she
 - Never commit or print credentials (`higgsfield's.txt` is gitignored for that reason).
 - Hardware is limited (RTX 2050 4GB, 12GB RAM, C: nearly full). Don't install large tools or SDKs without asking.
 
-## Who works where
-Several AIs work in this folder. Each one only edits its own paths; everything else is read-only for it.
+## Who works where (from 2026-10-02)
+Claude Code writes and commits all code, scenes, tests and dialogue. Antigravity and Freebuff are **reviewers only**.
 
-| Paths | Owner | Notes |
+| Role | Who | May do |
 |---|---|---|
-| `godot/ledger_core/`, `godot/tests/`, `godot/autoload/`, `godot/project.godot`, `godot/assets/district/` | Claude Code | The rules engine, the API other code calls, and project settings (autoloads, input actions). Ask Claude for a new setting instead of editing `project.godot`. |
-| `godot/scenes/`, `godot/ui/` | Antigravity | Grey-box room, player, camera, interact prompt. Reads the Ledger only through `LedgerService`. |
-| `godot/content/dialogue/` | Freebuff (GLM 5.3 Flash) | Dialogue text only. Aashu approves tone before it counts. |
-| `godot/content/npc_rules.json`, canon docs | Aashu | Claude may edit `npc_rules.json` only with Aashu's approval. |
+| Author | Claude Code | Edit and commit everything under `godot/`, `AGENTS.md`, `run_tests.ps1`. Dialogue text still needs Aashu's tone approval. |
+| Reviewers | Antigravity, Freebuff (GLM) | Read files, run `./run_tests.ps1`, run the game. **No edits, no commits, no installs.** Report findings to Aashu as text. |
+| Owner | Aashu | Canon docs, `godot/content/npc_rules.json` (Claude edits it only with approval), every design decision. |
 
-If you need a change in a path you don't own, write down what you need and stop; don't edit it.
+### What reviewers check
+Report each finding as: file:line, what is wrong, how to reproduce, severity (high / medium / low). A finding without a way to reproduce it is a guess; say so.
+1. **Security:** anything that reads or writes files (`LedgerLog`, `LedgerService`, dialogue loading), path handling, JSON parsing of save data, anything that could run code from data, credentials in the repo.
+2. **Ledger rules:** can any input write to the log without passing `Ledger.validate()`? Can history be rewritten or deleted? Can a scene keep its own copy of a fact the Ledger records?
+3. **Tests:** run `./run_tests.ps1` and paste the RESULT line. Point out any rule that has no test.
+4. **Play:** open `godot/project.godot`, press F5, and report what you actually saw.
 
 ## Engine
 Godot 4.7.2, GDScript. Project root is `godot/`. Unreal is dropped; don't port the Unreal adapter from `LEDGER_handoff/`.
@@ -62,7 +66,7 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
 - 2026-09-30: one extraction per memory, enforced in Ledger validation.
 - 2026-09-30: Dahl's errand object is his late wife's grey shawl, left folded on the bed at their house. No lockers, no debt seizure.
 - 2026-09-30: district Rev 35 is the LOCKED baseline for the vertical slice. On import, drop the `ReviewLabel`, `REV5` and `LD` debug groups, the stray `deco_street_lamp` at the origin, and (added same day) the five review cameras `Camera_DistrictStreet`, `Camera_EyeLevel_R4`, `Camera_TopDown_LD`, `Camera_TopDown_R4`, `Camera_VerticalSlice`. The district contains no cameras. Also dropped (same day): `Block_5`, an old massing block that enclosed Dahl's stall and the street in front of it. Known issues left as-is until one tidy-up revision after the walkthrough: `Block_0` blocking the west road north of z -50, and the `WestCorridor_SouthGuideR` post mid-road; the tidy-up should also remove `Block_5` from the district itself (currently only removed on import). No district edits before then.
-- Task 3 starts only when Aashu says so.
+- 2026-10-02: Claude does all authoring; Antigravity and Freebuff only review (see "Who works where").
 
 ## Task 3 contract (district)
 - `res://assets/district/assessors_quarter_rev35.glb` is the locked Rev 35 district (byte-identical to Higgsfield; MD5 `f6ca09a7...`). Its import script already drops the debug groups and stray lamp and gives every mesh static collision. Instance it; never edit or re-export it.

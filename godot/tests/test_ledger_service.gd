@@ -87,6 +87,19 @@ func test_unknown_npc_id_is_refused() -> void:
 	check_eq(read_text(path), "", "nothing written")
 
 
+func test_dialogue_lookup_cannot_leave_the_dialogue_folder() -> void:
+	# A JSON file one level above the dialogue dir, shaped like dialogue.
+	var root := "user://test_tmp/traversal_%d" % Time.get_ticks_usec()
+	var outside := root + "/secret.json"
+	_temp_files.append(outside)
+	write_text(outside, JSON.stringify({"personal": ["leaked"], "default": ["leaked"]}))
+	var svc := service(temp_path("svc_traversal"), root + "/dialogue")
+	check_eq(svc.dialogue_lines("../secret"), PackedStringArray(), "path traversal id returns nothing")
+	check_eq(svc.dialogue_lines(""), PackedStringArray(), "empty id returns nothing")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(outside))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(root))
+
+
 func test_broken_log_blocks_all_writes() -> void:
 	var path := temp_path("svc_broken")
 	write_text(path, "{not json\n")

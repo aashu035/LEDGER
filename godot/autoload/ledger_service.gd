@@ -69,6 +69,10 @@ func npc_state(npc_id: String) -> NpcState:
 ## Lines for the NPC's current dialogue_state, from content/dialogue/<npc_id>.json.
 ## Empty if there is no file or no lines for that state yet.
 func dialogue_lines(npc_id: String) -> PackedStringArray:
+	# The id becomes part of a file path, so only ids defined in content are
+	# accepted; anything else (e.g. "../save") never reaches the filesystem.
+	if _rules == null or not _rules.has_npc(npc_id):
+		return PackedStringArray()
 	var path := "%s/%s.json" % [_dialogue_dir, npc_id]
 	if not FileAccess.file_exists(path):
 		return PackedStringArray()
