@@ -82,7 +82,7 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
 - The district has 13 lights but no sky or environment; the game scene adds its own WorldEnvironment.
 
 ## Where we stopped (update at the end of every session)
-- 2026-10-03: the persistence-contract commit (the one after `e0860d2`) is written and verified by Claude and awaits a fresh review. `e0860d2` itself was NOT approved; the new commit replaces its approach. Approved earlier: `8fc722e` (Dahl beat, security).
+- 2026-10-03: persistence-contract commit `7e1385a` is written and verified by Claude and awaits a fresh review. `e0860d2` itself was NOT approved; the new commit replaces its approach. Approved earlier: `8fc722e` (Dahl beat, security).
 - Verification done for it: full suite green (76 tests), deliberate breakage of each new safeguard caught, two real game processes on one save (owner live / clean exit / killed), real play-through of the district, real save byte-identical before and after.
 - Next: reviewers review the new commit from scratch. Then Aashu decides Camera and Beat A (below). Nothing else is queued.
 
