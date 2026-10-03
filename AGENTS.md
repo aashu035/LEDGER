@@ -50,12 +50,13 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
 ## Task 2 contract (grey-box room with Dahl)
 `LedgerService` is built and tested (autoloaded; call it from any scene):
 - Autoload `LedgerService` (`godot/autoload/ledger_service.gd`):
-  - `extract(npc_id: String, memory_tag: String, weight_tier: String) -> String` ("" on success, else the reason it was refused)
+  - `extract(npc_id: String, memory_tag: String, weight_tier: String) -> String` ("" on success, else the reason it was refused). The memory must be declared for that NPC in `npc_rules.json` under `memories`, with exactly that tier. Tags are matched exactly (no trimming or case-folding).
   - `buy_back(npc_id: String, memory_tag: String) -> String`
   - `npc_state(npc_id: String) -> NpcState` (a copy; read `dialogue_state`, `available_quests`, `active_extracted_tags`)
   - signal `npc_changed(npc_id: String)`
   - `dialogue_lines(npc_id: String) -> PackedStringArray` (lines for the NPC's current `dialogue_state`; empty if none written yet)
-  - The save log is `user://ledger.ndjson` and persists between runs. Extract / buy-back can be repeated in any order the rules allow.
+  - The save log is `user://ledger.ndjson` (`%APPDATA%\Godot\app_userdata\LEDGER\`) and persists between runs. It is an append-only NDJSON event log, not a database; one save, no slots, no versioning yet.
+  - Tests run with `-- --ledger-test` (done by `run_tests.ps1`), which points the autoload at a per-process temp save. Never run tests or scratch scripts against the real save.
 - Input: use the `interact` action (E). `ui_accept` is Space/Enter and is also jump. Movement actions `move_forward` / `move_back` / `move_left` / `move_right` are bound to WASD and the arrow keys.
 - Dahl's memory: `memory_tag = "grief.wife_death"`, `weight_tier = "core"`.
 - Dialogue files: `godot/content/dialogue/<npc_id>.json`, keyed by `dialogue_state`, each a list of lines. For Dahl the keys are `personal`, `cold_efficient` and `restored_but_changed`.
@@ -67,12 +68,23 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
 - 2026-09-30: Dahl's errand object is his late wife's grey shawl, left folded on the bed at their house. No lockers, no debt seizure.
 - 2026-09-30: district Rev 35 is the LOCKED baseline for the vertical slice. On import, drop the `ReviewLabel`, `REV5` and `LD` debug groups, the stray `deco_street_lamp` at the origin, and (added same day) the five review cameras `Camera_DistrictStreet`, `Camera_EyeLevel_R4`, `Camera_TopDown_LD`, `Camera_TopDown_R4`, `Camera_VerticalSlice`. The district contains no cameras. Also dropped (same day): `Block_5`, an old massing block that enclosed Dahl's stall and the street in front of it. Known issues left as-is until one tidy-up revision after the walkthrough: `Block_0` blocking the west road north of z -50, and the `WestCorridor_SouthGuideR` post mid-road; the tidy-up should also remove `Block_5` from the district itself (currently only removed on import). No district edits before then.
 - 2026-10-02: Claude does all authoring; Antigravity and Freebuff only review (see "Who works where").
+- 2026-10-03, persistence contract (Q1-Q5, approved):
+  1. An event is saved only when the whole line + "\n" was written, `flush`/`close` reported no error, and the file grew by exactly that many bytes. Order: persist -> verify -> apply state -> notify scenes. "Saved" means handed to the OS, not proof against a power cut (Godot has no fsync).
+  2. Single writer: one running game owns the save via `ledger.ndjson.lock/` (atomic directory create + heartbeat every 2 s; stale after 10 s without a heartbeat). Anyone else is read-only. Staleness is by heartbeat only, because Godot's `OS.is_process_running()` doesn't see other processes on Windows.
+  3. A last line without "\n" is never history, even if it is a valid event: it goes to `ledger.ndjson.torn` as raw bytes.
+  4. Memories are declared per NPC in `npc_rules.json` (`memories: {tag: {weight_tier}}`), populated only from approved canon. Undeclared, malformed or near-duplicate tags are refused, never normalized.
+  5. Three cases: a write failure during play turns saving off for the session (no repair); a torn last line is quarantined at startup; any other damage is refused and left byte-for-byte untouched. Recovery checks every complete line before changing anything, never promotes an unconfirmed tail, and is idempotent.
 
 ## Task 3 contract (district)
 - `res://assets/district/assessors_quarter_rev35.glb` is the locked Rev 35 district (byte-identical to Higgsfield; MD5 `f6ca09a7...`). Its import script already drops the debug groups and stray lamp and gives every mesh static collision. Instance it; never edit or re-export it.
 - Coordinates are metres, Y up, north = -Z, west = -X.
 - Anchors inside it (use their mesh bounds' centre): `PlayerStart` (-10, 83), `DahlMarker` (-58, -9), `AssessmentChamber_ExtractionPlinth` (0, -56.5). `PlayerStart` and `DahlMarker` are placeholder boxes with no collision; hide them in the game scene.
 - The district has 13 lights but no sky or environment; the game scene adds its own WorldEnvironment.
+
+## Where we stopped (update at the end of every session)
+- 2026-10-03: the persistence-contract commit (the one after `e0860d2`) is written and verified by Claude and awaits a fresh review. `e0860d2` itself was NOT approved; the new commit replaces its approach. Approved earlier: `8fc722e` (Dahl beat, security).
+- Verification done for it: full suite green (76 tests), deliberate breakage of each new safeguard caught, two real game processes on one save (owner live / clean exit / killed), real play-through of the district, real save byte-identical before and after.
+- Next: reviewers review the new commit from scratch. Then Aashu decides Camera and Beat A (below). Nothing else is queued.
 
 ## Open questions (waiting on Aashu)
 - Camera: first person hides Dahl behind his counter (counter top y 2.95 on a 1.3 m base, eye height 1.5). Either third person for the whole game, or keep first person and lower the stall in the tidy-up revision. Not a code defect; don't change the camera until Aashu decides.

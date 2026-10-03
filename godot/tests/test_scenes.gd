@@ -67,6 +67,8 @@ func test_f5_opens_the_district() -> void:
 func test_dahl_prompt_follows_the_ledger_and_hides_after_buy_back() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	var svc := tree.root.get_node("LedgerService")
+	var original_log: String = svc.log_path
+	check(original_log != svc.DEFAULT_LOG, "tests run on a temp save, not the real one (got %s)" % original_log)
 	var log_path := temp_path("scene_prompt")
 	check_eq(svc.setup("res://content/npc_rules.json", log_path, "res://content/dialogue"), "", "service on temp save")
 	var room := scene(ROOM)
@@ -91,7 +93,7 @@ func test_dahl_prompt_follows_the_ledger_and_hides_after_buy_back() -> void:
 	check_eq(read_text(log_path).split("\n", false).size(), 2, "E after buy-back writes nothing")
 
 	tree.root.remove_child(room)
-	svc.setup(svc.DEFAULT_RULES, svc.DEFAULT_LOG, svc.DEFAULT_DIALOGUE_DIR)
+	svc.setup(svc.DEFAULT_RULES, original_log, svc.DEFAULT_DIALOGUE_DIR) # never the real save
 
 
 func test_room_camera_and_dahl() -> void:

@@ -229,7 +229,7 @@ func test_torn_last_line_is_set_aside_and_save_still_loads() -> void:
 	write_text(path, first + "\n" + second.substr(0, 40)) # crash mid-write, no newline
 	var ledger := disk_ledger(path)
 	check_eq(ledger.load_from_log(), "", "save loads")
-	check_has(ledger.recovery_note, "moved a torn final line", "repair reported")
+	check_has(ledger.recovery_note, "moved an unconfirmed final line", "repair reported")
 	check_eq(ledger.event_count(), 1, "complete event kept, torn one dropped")
 	check_eq(read_text(path), first + "\n", "file cut back to the last complete line")
 	check_eq(read_text(path + ".torn"), second.substr(0, 40) + "\n", "fragment kept in .torn, not deleted")
@@ -240,17 +240,19 @@ func test_torn_last_line_is_set_aside_and_save_still_loads() -> void:
 	check_eq(reloaded.recovery_note, "", "nothing to repair the second time")
 
 
-func test_complete_last_line_missing_only_its_newline_is_kept() -> void:
+func test_complete_event_without_newline_is_quarantined_not_kept() -> void:
+	# Aashu 2026-10-03: a line without "\n" was never confirmed, even if it is a
+	# whole valid event, so it must not become history.
 	var path := temp_path("no_newline")
+	_temp_files.append(path + ".torn")
 	var first := event("evt-001", "extracted").to_json_line()
 	write_text(path, first) # crash between the line and its "\n"
 	var ledger := disk_ledger(path)
 	check_eq(ledger.load_from_log(), "", "save loads")
-	check_has(ledger.recovery_note, "missing its newline", "repair reported")
-	check_eq(ledger.event_count(), 1, "event kept")
-	ledger.record(event("evt-002", "bought_back", "evt-001"))
-	check_eq(read_text(path).split("\n", false).size(), 2, "next event lands on its own line")
-	check_eq(disk_ledger(path).load_from_log(), "", "reloads cleanly")
+	check_has(ledger.recovery_note, "moved an unconfirmed final line", "repair reported")
+	check_eq(ledger.event_count(), 0, "unconfirmed event not in history")
+	check_eq(ledger.npc_state(DAHL).dialogue_state, "personal", "Dahl untouched")
+	check_eq(read_text(path + ".torn"), first + "\n", "kept in .torn for diagnosis")
 
 
 func test_whole_file_torn_loads_empty() -> void:

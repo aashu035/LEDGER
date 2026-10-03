@@ -34,6 +34,30 @@ func test_path_like_npc_ids_are_rejected_in_content() -> void:
 	check_eq(NpcRules.from_file(ok).load_error, "", "normal ids still load")
 
 
+func test_dahl_declares_exactly_his_canon_memory() -> void:
+	var rules := NpcRules.from_file("res://content/npc_rules.json")
+	check_eq(rules.memory_tier("npc.dahl_merchant", "grief.wife_death"), "core", "grief is a core memory")
+	check_eq(rules.memory_tier("npc.dahl_merchant", "grief.wife_death "), "", "no trimming")
+	check_eq(rules.memory_tier("npc.dahl_merchant", "joy.first_sale"), "", "nothing else declared")
+
+
+func test_bad_memory_declarations_fail_loudly() -> void:
+	var cases := {
+		"Grief.Wife": [{"Grief.Wife": {"weight_tier": "core"}}, "lowercase dotted words"],
+		"grief": [{"grief": {"weight_tier": "core"}}, "lowercase dotted words"],
+		"grief..x": [{"grief..x": {"weight_tier": "core"}}, "lowercase dotted words"],
+		"bad tier": [{"grief.x": {"weight_tier": "huge"}}, "unknown weight_tier"],
+		"extra key": [{"grief.x": {"weight_tier": "core", "price": 3}}, "nothing else"],
+	}
+	for name: String in cases:
+		var path := temp_path("rules_mem", "json")
+		write_text(path, JSON.stringify({"npc.x": {"memories": cases[name][0]}}))
+		check_has(NpcRules.from_file(path).load_error, cases[name][1], name)
+	var path := temp_path("rules_undeclared", "json")
+	write_text(path, JSON.stringify({"npc.x": {"reactions": {"grief.x": {"extracted": {}}}}}))
+	check_has(NpcRules.from_file(path).load_error, "isn't declared", "reaction to an undeclared memory")
+
+
 func test_missing_file_is_an_error() -> void:
 	check_has(NpcRules.from_file("res://content/nope.json").load_error, "not found", "missing file")
 

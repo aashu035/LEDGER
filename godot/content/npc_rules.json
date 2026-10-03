@@ -1,5 +1,8 @@
 {
 	"npc.dahl_merchant": {
+		"memories": {
+			"grief.wife_death": { "weight_tier": "core" }
+		},
 		"baseline": {
 			"dialogue_state": "personal",
 			"mood_modifier": 0.0,

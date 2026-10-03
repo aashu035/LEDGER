@@ -48,6 +48,13 @@ static func from_dict(data: Dictionary) -> MemoryEvent:
 	return event
 
 
+## An event that only carries a reason it could not be read (e.g. bad bytes).
+static func unreadable(reason: String) -> MemoryEvent:
+	var bad := MemoryEvent.new()
+	bad._parse_error = reason
+	return bad
+
+
 static func from_json_line(line: String) -> MemoryEvent:
 	var json := JSON.new()
 	if json.parse(line) != OK:

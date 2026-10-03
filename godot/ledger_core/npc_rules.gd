@@ -7,6 +7,8 @@ extends RefCounted
 const BASELINE_FIELDS := {
 	"dialogue_state": "string", "mood_modifier": "number", "available_quests": "string_list",
 }
+## Memory tags look like "grief.wife_death": lowercase dotted words, at least one dot.
+const TAG_PATTERN := "^[a-z0-9_]+(\\.[a-z0-9_]+)+$"
 const REACTION_FIELDS := {
 	"dialogue_state": "string", "mood_delta": "number",
 	"add_quests": "string_list", "remove_quests": "string_list",
@@ -49,6 +51,15 @@ func baseline(target_id: String) -> NpcState:
 	return state
 
 
+## The weight tier declared for this NPC's memory, or "" if the NPC doesn't hold
+## that memory. Exact match only: tags are never trimmed or case-folded.
+func memory_tier(target_id: String, memory_tag: String) -> String:
+	var npc: Dictionary = _npcs.get(target_id, {})
+	var memories: Dictionary = npc.get("memories", {})
+	var entry: Dictionary = memories.get(memory_tag, {})
+	return entry.get("weight_tier", "")
+
+
 ## The content-defined reaction to one action on one memory tag, or {}.
 func reaction(target_id: String, memory_tag: String, action: String) -> Dictionary:
 	var npc: Dictionary = _npcs.get(target_id, {})
@@ -70,8 +81,21 @@ static func _validate(data: Variant) -> String:
 		if typeof(npc) != TYPE_DICTIONARY:
 			return "%s: must be an object" % npc_id
 		for key: String in npc:
-			if key != "baseline" and key != "reactions":
+			if not key in ["memories", "baseline", "reactions"]:
 				return "%s: unknown key '%s'" % [npc_id, key]
+		var memories: Variant = npc.get("memories", {})
+		if typeof(memories) != TYPE_DICTIONARY:
+			return "%s.memories: must be an object" % npc_id
+		var tag_shape := RegEx.create_from_string(TAG_PATTERN)
+		for tag: String in memories:
+			var where := "%s.memories.%s" % [npc_id, tag]
+			if tag_shape.search(tag) == null:
+				return "%s: memory tag must be lowercase dotted words like 'grief.wife_death'" % where
+			var memory: Variant = memories[tag]
+			if typeof(memory) != TYPE_DICTIONARY or memory.keys() != ["weight_tier"]:
+				return "%s: must be {\"weight_tier\": ...} and nothing else" % where
+			if not MemoryEvent.WEIGHT_TIERS.has(memory["weight_tier"]):
+				return "%s: unknown weight_tier '%s'" % [where, memory["weight_tier"]]
 		var problem := _check_fields(npc.get("baseline", {}), BASELINE_FIELDS, npc_id + ".baseline")
 		if not problem.is_empty():
 			return problem
@@ -88,6 +112,8 @@ static func _validate(data: Variant) -> String:
 				problem = _check_fields(reactions[tag][action], REACTION_FIELDS, where)
 				if not problem.is_empty():
 					return problem
+			if not memories.has(tag):
+				return "%s.reactions.%s: reacts to a memory that isn't declared in %s.memories" % [npc_id, tag, npc_id]
 	return ""
 
 

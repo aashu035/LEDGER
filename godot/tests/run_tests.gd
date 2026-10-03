@@ -9,6 +9,7 @@ const SUITES := [
 	"res://tests/test_npc_rules.gd",
 	"res://tests/test_ledger.gd",
 	"res://tests/test_ledger_random.gd",
+	"res://tests/test_ledger_persistence.gd",
 	"res://tests/test_ledger_service.gd",
 	"res://tests/test_district_import.gd",
 	"res://tests/test_scenes.gd",

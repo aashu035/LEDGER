@@ -14,8 +14,11 @@ var _open_extractions := {}
 ## One extraction per memory: a bought-back memory can't be taken again.
 var _ever_extracted := {}
 var _states := {} # target_id -> NpcState
-## Set by load_from_log() when it repaired a crash-torn last line; "" otherwise.
+## Set by load_from_log() when it set aside an unconfirmed last line; "" otherwise.
 var recovery_note: String = ""
+## Non-empty once the log can't be trusted for writing (failed load, failed or
+## unconfirmed write). Every later record() is refused with it until restart.
+var write_error: String = ""
 
 
 func _init(rules: NpcRules, ledger_log: LedgerLog = null) -> void:
@@ -24,26 +27,47 @@ func _init(rules: NpcRules, ledger_log: LedgerLog = null) -> void:
 
 
 ## Replays the existing log through the same validation as record().
-## Returns "" or the first problem; on failure the ledger is left empty,
-## because a log that breaks the rules must not become game state.
-func load_from_log() -> String:
+## Order matters: every complete line is checked first without touching the file;
+## only if all pass is an unconfirmed last line (no "\n") moved to .torn. A
+## complete line is never repaired, and an unconfirmed one never becomes history.
+## With allow_repair false (another instance owns the save) the file is never
+## changed and writing stays disabled.
+## Returns "" or the problem; on failure the ledger is left empty.
+func load_from_log(allow_repair: bool = true) -> String:
 	_clear()
 	recovery_note = ""
+	write_error = ""
 	if _log == null:
 		return ""
-	recovery_note = _log.recover_torn_tail()
-	for entry in _log.read_entries():
+	var scan := _log.scan()
+	for entry: Dictionary in scan["entries"]:
 		var event: MemoryEvent = entry["event"]
 		var problem := validate(event)
 		if not problem.is_empty():
-			_clear()
-			return "%s line %d: %s" % [_log.path, entry["line"], problem]
+			return _fail_load("%s line %d: %s" % [_log.path, entry["line"], problem])
 		_accept(event)
+	var tail: int = scan["tail_offset"]
+	if tail >= 0:
+		var tail_size: int = scan["bytes"].size() - tail
+		if not allow_repair:
+			recovery_note = "unconfirmed final line (%d bytes) left in place" % tail_size
+			write_error = "save has an unconfirmed final line and can't be repaired read-only"
+			return ""
+		var failure := _log.quarantine_tail(tail, scan["bytes"])
+		if not failure.is_empty():
+			return _fail_load("%s: %s" % [_log.path, failure])
+		recovery_note = "moved an unconfirmed final line (%d bytes) to %s.torn" % [tail_size, _log.path.get_file()]
+	_log.mark_loaded()
 	return ""
 
 
-## Returns "" on success, otherwise why the event was rejected (nothing written).
+## Returns "" on success, otherwise why the event was rejected. An event joins
+## the state only after its write is confirmed; any failed or unconfirmed write
+## disables writing for the rest of the session, so no later event can land on
+## top of a partial one.
 func record(event: MemoryEvent) -> String:
+	if not write_error.is_empty():
+		return write_error
 	var problem := validate(event)
 	if not problem.is_empty():
 		return problem
@@ -51,9 +75,16 @@ func record(event: MemoryEvent) -> String:
 	if _log != null:
 		var err := _log.append(stored)
 		if err != OK:
-			return "could not write ledger log: %s" % error_string(err)
+			write_error = "could not save to the ledger log (%s); saving is off until restart" % error_string(err)
+			return write_error
 	_accept(stored)
 	return ""
+
+
+func _fail_load(message: String) -> String:
+	_clear()
+	write_error = message
+	return message
 
 
 func validate(event: MemoryEvent) -> String:

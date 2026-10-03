@@ -7,5 +7,6 @@ $project = Join-Path $PSScriptRoot "godot"
 
 # Import once so class_name scripts are registered before --script runs.
 & $godot --headless --path $project --import 2>&1 | Out-Null
-& $godot --headless --path $project --script res://tests/run_tests.gd
+# --ledger-test points the LedgerService autoload at a temp save, never the real one.
+& $godot --headless --path $project --script res://tests/run_tests.gd -- --ledger-test
 exit $LASTEXITCODE

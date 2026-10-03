@@ -2,35 +2,75 @@ extends Node
 ## The one API scenes use to change or read the Ledger (autoloaded as
 ## LedgerService). Writes go through the validating Ledger into the NDJSON log;
 ## reads return copies of the projections, so scenes can't change state directly.
+##
+## Single writer (Aashu, 2026-10-03): one running game owns the save through a
+## lock directory next to it. Creating a directory is atomic (it fails if it
+## exists), so two instances can't both take it. The owner refreshes a heartbeat
+## every HEARTBEAT_SEC; a lock is stale only when the heartbeat is older than
+## LOCK_STALE_SEC. (Not by pid: on Windows, OS.is_process_running() only knows
+## processes Godot started, so it reports every other game copy as dead. A
+## heartbeat also makes reused pids irrelevant.) After a crash the save is
+## read-only for up to LOCK_STALE_SEC. Anyone who can't take the lock opens the
+## save read-only.
 
 signal npc_changed(npc_id: String)
 
 const DEFAULT_RULES := "res://content/npc_rules.json"
 const DEFAULT_LOG := "user://ledger.ndjson"
 const DEFAULT_DIALOGUE_DIR := "res://content/dialogue"
+## Used instead of the real save when started with `-- --ledger-test`.
+const TEST_LOG := "user://test_tmp/autoload_%d.ndjson"
 const DISTRICT := "assessors_quarter"
+const HEARTBEAT_SEC := 2.0
+const LOCK_STALE_SEC := 10.0
 
-## Non-empty if the rules or the saved log could not be loaded. While set,
-## every write is refused with this message, so a broken log is never appended to.
+## Non-empty if the rules or the saved log could not be loaded, or another
+## running copy owns the save. While set, every write is refused with it.
 var startup_error: String = ""
+var log_path: String = ""
 
 var _ledger: Ledger
 var _rules: NpcRules
 var _dialogue_dir: String = DEFAULT_DIALOGUE_DIR
+var _lock_token: String = ""
+var _since_heartbeat := 0.0
 
 
 func _ready() -> void:
 	if _ledger != null:
 		return # already set up (tests call setup() directly)
-	var problem := setup(DEFAULT_RULES, DEFAULT_LOG, DEFAULT_DIALOGUE_DIR)
+	var save := DEFAULT_LOG
+	if OS.get_cmdline_user_args().has("--ledger-test"):
+		# One temp save per process, so parallel test runs don't share a lock.
+		save = TEST_LOG % OS.get_process_id()
+		for leftover in [save, save + ".torn"]:
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(leftover))
+	var problem := setup(DEFAULT_RULES, save, DEFAULT_DIALOGUE_DIR)
 	if not problem.is_empty():
 		push_error("LedgerService: " + problem)
 	elif not _ledger.recovery_note.is_empty():
 		push_warning("LedgerService: save repaired after a crash: " + _ledger.recovery_note)
 
 
-## Loads rules and replays the log. Returns "" or the reason it could not start.
-func setup(rules_path: String, log_path: String, dialogue_dir: String) -> String:
+func _process(delta: float) -> void:
+	if _lock_token.is_empty():
+		return
+	_since_heartbeat += delta
+	if _since_heartbeat >= HEARTBEAT_SEC:
+		_since_heartbeat = 0.0
+		if not _owns_lock() or _write_owner() != OK:
+			_lose_lock()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_release_lock()
+
+
+## Loads rules and replays the log. Returns "" or the reason it can't write.
+func setup(rules_path: String, p_log_path: String, dialogue_dir: String) -> String:
+	_release_lock()
+	log_path = p_log_path
 	_dialogue_dir = dialogue_dir
 	_rules = NpcRules.from_file(rules_path)
 	if not _rules.load_error.is_empty():
@@ -38,11 +78,16 @@ func setup(rules_path: String, log_path: String, dialogue_dir: String) -> String
 		startup_error = _rules.load_error
 		return startup_error
 	_ledger = Ledger.new(_rules, LedgerLog.new(log_path))
-	startup_error = _ledger.load_from_log()
+	var lock_problem := _take_lock()
+	startup_error = _ledger.load_from_log(lock_problem.is_empty())
+	if startup_error.is_empty() and not lock_problem.is_empty():
+		startup_error = lock_problem
 	return startup_error
 
 
-## Returns "" on success, otherwise why nothing happened.
+## Returns "" on success, otherwise why nothing happened. The memory must be
+## declared for this NPC in npc_rules.json with exactly this tier; tags are
+## matched exactly, never trimmed or case-folded.
 func extract(npc_id: String, memory_tag: String, weight_tier: String) -> String:
 	if not startup_error.is_empty():
 		return startup_error
@@ -50,6 +95,11 @@ func extract(npc_id: String, memory_tag: String, weight_tier: String) -> String:
 	# loudly instead of quietly recording events against a nobody.
 	if not _rules.has_npc(npc_id):
 		return "unknown npc '%s' (not in npc_rules.json)" % npc_id
+	var declared := _rules.memory_tier(npc_id, memory_tag)
+	if declared.is_empty():
+		return "%s holds no memory '%s' (not declared in npc_rules.json)" % [npc_id, memory_tag]
+	if declared != weight_tier:
+		return "'%s' is a %s memory, not %s" % [memory_tag, declared, weight_tier]
 	return _record(_new_event(npc_id, memory_tag, weight_tier, "extracted", ""))
 
 
@@ -90,6 +140,9 @@ func dialogue_lines(npc_id: String) -> PackedStringArray:
 
 
 func _record(event: MemoryEvent) -> String:
+	if not _owns_lock():
+		_lose_lock()
+		return startup_error
 	var problem := _ledger.record(event)
 	if problem.is_empty():
 		npc_changed.emit(event.target_id)
@@ -99,8 +152,8 @@ func _record(event: MemoryEvent) -> String:
 func _new_event(npc_id: String, memory_tag: String, weight_tier: String,
 		action: String, related_event_id: String) -> MemoryEvent:
 	return MemoryEvent.from_dict({
-		# Only this service writes the log and rejected events are never written,
-		# so the next sequence number is always unused.
+		# Only the lock owner writes, and any failed write stops writing for the
+		# session, so the next sequence number is always unused.
 		"event_id": "evt-%06d" % (_ledger.event_count() + 1),
 		"timestamp": str(int(Time.get_unix_time_from_system() * 1000.0)),
 		"actor": "player",
@@ -111,3 +164,92 @@ func _new_event(npc_id: String, memory_tag: String, weight_tier: String,
 		"district": DISTRICT,
 		"related_event_id": null if related_event_id.is_empty() else related_event_id,
 	})
+
+
+# --- Single-writer lock -------------------------------------------------------
+
+func _lock_dir() -> String:
+	return ProjectSettings.globalize_path(log_path + ".lock")
+
+
+func _owner_file() -> String:
+	return _lock_dir() + "/owner.json"
+
+
+## "" if this instance now owns the save, else why not (and nothing is taken).
+func _take_lock() -> String:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(log_path.get_base_dir()))
+	for attempt in 2:
+		var err := DirAccess.make_dir_absolute(_lock_dir())
+		if err == OK:
+			_lock_token = "%d-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec(), randi()]
+			if _write_owner() != OK:
+				_lock_token = ""
+				DirAccess.remove_absolute(_lock_dir())
+				return "could not write the save lock; opened read-only"
+			_since_heartbeat = 0.0
+			return ""
+		if err != ERR_ALREADY_EXISTS:
+			return "could not create the save lock (%s); opened read-only" % error_string(err)
+		var owner := _read_owner()
+		if not _is_stale(owner):
+			return "the save is in use by another running copy of LEDGER (pid %s); opened read-only" % owner.get("pid", "?")
+		# Stale: remove it only if it still belongs to the same dead owner.
+		if _read_owner() != owner:
+			continue
+		DirAccess.remove_absolute(_owner_file())
+		DirAccess.remove_absolute(_lock_dir())
+	return "could not take the save lock; opened read-only"
+
+
+func _is_stale(owner: Dictionary) -> bool:
+	var now := Time.get_unix_time_from_system()
+	if owner.is_empty():
+		# Unreadable or missing owner file: judge by the newest timestamp we have.
+		var stamp := FileAccess.get_modified_time(_owner_file())
+		if stamp == 0:
+			stamp = FileAccess.get_modified_time(_lock_dir())
+		return stamp != 0 and now - stamp > LOCK_STALE_SEC
+	return now - float(owner.get("heartbeat", 0.0)) > LOCK_STALE_SEC
+
+
+func _read_owner() -> Dictionary:
+	if not FileAccess.file_exists(_owner_file()):
+		return {}
+	# A half-written owner file is normal (heartbeat mid-write), so parse quietly.
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(_owner_file())) != OK:
+		return {}
+	return json.data if typeof(json.data) == TYPE_DICTIONARY else {}
+
+
+func _write_owner() -> Error:
+	var f := FileAccess.open(_owner_file(), FileAccess.WRITE)
+	if f == null:
+		return FileAccess.get_open_error()
+	f.store_string(JSON.stringify({"pid": OS.get_process_id(), "token": _lock_token,
+		"heartbeat": Time.get_unix_time_from_system()}))
+	f.flush()
+	var err := f.get_error()
+	f.close()
+	return err
+
+
+func _owns_lock() -> bool:
+	return not _lock_token.is_empty() and _read_owner().get("token", "") == _lock_token
+
+
+## Someone else holds the lock now: stop writing for the rest of the session.
+func _lose_lock() -> void:
+	_lock_token = ""
+	if startup_error.is_empty():
+		startup_error = "lost the save lock to another running copy of LEDGER; saving is off until restart"
+	if _ledger != null and _ledger.write_error.is_empty():
+		_ledger.write_error = startup_error
+
+
+func _release_lock() -> void:
+	if _owns_lock():
+		DirAccess.remove_absolute(_owner_file())
+		DirAccess.remove_absolute(_lock_dir())
+	_lock_token = ""
