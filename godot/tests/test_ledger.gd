@@ -219,6 +219,60 @@ func test_load_rejects_a_malformed_line() -> void:
 	check_eq(ledger.event_count(), 0, "nothing loaded")
 
 
+# --- Crash during a write -----------------------------------------------------
+
+func test_torn_last_line_is_set_aside_and_save_still_loads() -> void:
+	var path := temp_path("torn")
+	_temp_files.append(path + ".torn")
+	var first := event("evt-001", "extracted").to_json_line()
+	var second := event("evt-002", "bought_back", "evt-001").to_json_line()
+	write_text(path, first + "\n" + second.substr(0, 40)) # crash mid-write, no newline
+	var ledger := disk_ledger(path)
+	check_eq(ledger.load_from_log(), "", "save loads")
+	check_has(ledger.recovery_note, "moved a torn final line", "repair reported")
+	check_eq(ledger.event_count(), 1, "complete event kept, torn one dropped")
+	check_eq(read_text(path), first + "\n", "file cut back to the last complete line")
+	check_eq(read_text(path + ".torn"), second.substr(0, 40) + "\n", "fragment kept in .torn, not deleted")
+	check_eq(ledger.record(event("evt-002", "bought_back", "evt-001")), "", "can write again")
+	var reloaded := disk_ledger(path)
+	check_eq(reloaded.load_from_log(), "", "reloads after the repair")
+	check_eq(reloaded.npc_state(DAHL).dialogue_state, "restored_but_changed", "state after repair and write")
+	check_eq(reloaded.recovery_note, "", "nothing to repair the second time")
+
+
+func test_complete_last_line_missing_only_its_newline_is_kept() -> void:
+	var path := temp_path("no_newline")
+	var first := event("evt-001", "extracted").to_json_line()
+	write_text(path, first) # crash between the line and its "\n"
+	var ledger := disk_ledger(path)
+	check_eq(ledger.load_from_log(), "", "save loads")
+	check_has(ledger.recovery_note, "missing its newline", "repair reported")
+	check_eq(ledger.event_count(), 1, "event kept")
+	ledger.record(event("evt-002", "bought_back", "evt-001"))
+	check_eq(read_text(path).split("\n", false).size(), 2, "next event lands on its own line")
+	check_eq(disk_ledger(path).load_from_log(), "", "reloads cleanly")
+
+
+func test_whole_file_torn_loads_empty() -> void:
+	var path := temp_path("all_torn")
+	_temp_files.append(path + ".torn")
+	write_text(path, "{\"event_id\":\"ev")
+	var ledger := disk_ledger(path)
+	check_eq(ledger.load_from_log(), "", "loads")
+	check_eq(ledger.event_count(), 0, "no events")
+	check_eq(read_text(path), "", "file emptied, fragment in .torn")
+
+
+func test_broken_line_that_ends_in_newline_still_refuses() -> void:
+	# Not a torn write (append ends every line with "\n"): someone edited the save.
+	var path := temp_path("edited_tail")
+	var first := event("evt-001", "extracted").to_json_line()
+	write_text(path, first + "\n{not json\n")
+	var ledger := disk_ledger(path)
+	check_has(ledger.load_from_log(), "line 2: invalid JSON", "still refused")
+	check_eq(read_text(path), first + "\n{not json\n", "file untouched")
+
+
 # --- Isolation ----------------------------------------------------------------
 
 func test_other_targets_leave_dahl_alone() -> void:

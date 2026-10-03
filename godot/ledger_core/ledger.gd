@@ -14,6 +14,8 @@ var _open_extractions := {}
 ## One extraction per memory: a bought-back memory can't be taken again.
 var _ever_extracted := {}
 var _states := {} # target_id -> NpcState
+## Set by load_from_log() when it repaired a crash-torn last line; "" otherwise.
+var recovery_note: String = ""
 
 
 func _init(rules: NpcRules, ledger_log: LedgerLog = null) -> void:
@@ -26,8 +28,10 @@ func _init(rules: NpcRules, ledger_log: LedgerLog = null) -> void:
 ## because a log that breaks the rules must not become game state.
 func load_from_log() -> String:
 	_clear()
+	recovery_note = ""
 	if _log == null:
 		return ""
+	recovery_note = _log.recover_torn_tail()
 	for entry in _log.read_entries():
 		var event: MemoryEvent = entry["event"]
 		var problem := validate(event)

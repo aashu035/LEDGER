@@ -25,6 +25,8 @@ func _ready() -> void:
 	var problem := setup(DEFAULT_RULES, DEFAULT_LOG, DEFAULT_DIALOGUE_DIR)
 	if not problem.is_empty():
 		push_error("LedgerService: " + problem)
+	elif not _ledger.recovery_note.is_empty():
+		push_warning("LedgerService: save repaired after a crash: " + _ledger.recovery_note)
 
 
 ## Loads rules and replays the log. Returns "" or the reason it could not start.
