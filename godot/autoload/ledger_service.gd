@@ -3,15 +3,19 @@ extends Node
 ## LedgerService). Writes go through the validating Ledger into the NDJSON log;
 ## reads return copies of the projections, so scenes can't change state directly.
 ##
-## Single writer (Aashu, 2026-10-03): one running game owns the save through a
-## lock directory next to it. Creating a directory is atomic (it fails if it
-## exists), so two instances can't both take it. The owner refreshes a heartbeat
-## every HEARTBEAT_SEC; a lock is stale only when the heartbeat is older than
-## LOCK_STALE_SEC. (Not by pid: on Windows, OS.is_process_running() only knows
-## processes Godot started, so it reports every other game copy as dead. A
-## heartbeat also makes reused pids irrelevant.) After a crash the save is
-## read-only for up to LOCK_STALE_SEC. Anyone who can't take the lock opens the
-## save read-only.
+## Single writer (Aashu, 2026-10-03; mechanism 2026-10-06): one running game owns
+## the save. Each copy that wants it creates its own claim file in <save>.lock/
+## and keeps it open for the whole session. Windows refuses to delete a file that
+## a live process holds open, and frees it the moment that process exits or is
+## killed. So a claim can only be cleared once its owner can no longer write; an
+## owner that is suspended, asleep or has a wrong clock keeps its claim, and no
+## timestamps are involved. After creating its claim a copy lists the folder
+## again and backs off if it sees anyone else's, so two copies starting together
+## can't both win (if both back off, both open read-only). Anyone who can't
+## claim opens the save read-only.
+## Holding the save itself open would not do: Godot opens files with read/write
+## sharing, so others could still write; only deletion is refused. On Linux and
+## macOS an open file can be deleted, so there the save always opens read-only.
 
 signal npc_changed(npc_id: String)
 
@@ -21,8 +25,8 @@ const DEFAULT_DIALOGUE_DIR := "res://content/dialogue"
 ## Used instead of the real save when started with `-- --ledger-test`.
 const TEST_LOG := "user://test_tmp/autoload_%d.ndjson"
 const DISTRICT := "assessors_quarter"
-const HEARTBEAT_SEC := 2.0
-const LOCK_STALE_SEC := 10.0
+## Tries before giving up when another copy claims at the same moment.
+const CLAIM_ATTEMPTS := 3
 
 ## Non-empty if the rules or the saved log could not be loaded, or another
 ## running copy owns the save. While set, every write is refused with it.
@@ -31,9 +35,15 @@ var log_path: String = ""
 
 var _ledger: Ledger
 var _rules: NpcRules
+## The writer lock relies on Windows file semantics (see top). Tests may set it.
+var platform: String = OS.get_name()
+## Test-only: runs between creating our claim and checking for others.
+var claim_check_hook: Callable
+
 var _dialogue_dir: String = DEFAULT_DIALOGUE_DIR
-var _lock_token: String = ""
-var _since_heartbeat := 0.0
+## Our claim file, held open while we own the save; null otherwise.
+var _claim: FileAccess
+var _claim_name := ""
 
 
 func _ready() -> void:
@@ -56,16 +66,6 @@ func _ready() -> void:
 		push_error("LedgerService: " + problem)
 	elif not _ledger.recovery_note.is_empty():
 		push_warning("LedgerService: save repaired after a crash: " + _ledger.recovery_note)
-
-
-func _process(delta: float) -> void:
-	if _lock_token.is_empty():
-		return
-	_since_heartbeat += delta
-	if _since_heartbeat >= HEARTBEAT_SEC:
-		_since_heartbeat = 0.0
-		if not _owns_lock() or _write_owner() != OK:
-			_lose_lock()
 
 
 func _notification(what: int) -> void:
@@ -186,10 +186,9 @@ func _write_blocked() -> String:
 	return _ledger.write_error
 
 
+## Callers have checked _write_blocked(): a copy without the claim always has a
+## startup_error, so only the claim's holder gets here.
 func _record(event: MemoryEvent) -> String:
-	if not _owns_lock():
-		_lose_lock()
-		return startup_error
 	var problem := _ledger.record(event)
 	if problem.is_empty():
 		npc_changed.emit(event.target_id)
@@ -219,84 +218,45 @@ func _lock_dir() -> String:
 	return ProjectSettings.globalize_path(log_path + ".lock")
 
 
-func _owner_file() -> String:
-	return _lock_dir() + "/owner.json"
-
-
-## "" if this instance now owns the save, else why not (and nothing is taken).
+## "" if this instance now owns the save, else why not (and nothing is held).
 func _take_lock() -> String:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(log_path.get_base_dir()))
-	for attempt in 2:
-		var err := DirAccess.make_dir_absolute(_lock_dir())
-		if err == OK:
-			_lock_token = "%d-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec(), randi()]
-			if _write_owner() != OK:
-				_lock_token = ""
-				DirAccess.remove_absolute(_lock_dir())
-				return "could not write the save lock; opened read-only"
-			_since_heartbeat = 0.0
+	if platform != "Windows":
+		return "the single-writer lock needs Windows; opened read-only"
+	var dir := _lock_dir()
+	DirAccess.make_dir_recursive_absolute(dir)
+	for attempt in CLAIM_ATTEMPTS:
+		if attempt > 0:
+			OS.delay_msec(randi_range(20, 150))
+		# Claims (and pre-2026-10-06 owner.json files) left by copies that exited
+		# or were killed can be deleted; a live copy's claim can't.
+		for name in DirAccess.get_files_at(dir):
+			DirAccess.remove_absolute(dir.path_join(name))
+		if not DirAccess.get_files_at(dir).is_empty():
+			return "the save is in use by another running copy of LEDGER; opened read-only"
+		var name := "%d-%d-%d.claim" % [OS.get_process_id(), Time.get_ticks_usec(), randi()]
+		var claim := FileAccess.open(dir.path_join(name), FileAccess.WRITE)
+		if claim == null:
+			return "could not create the save lock (%s); opened read-only" % error_string(FileAccess.get_open_error())
+		claim.store_string(JSON.stringify({"pid": OS.get_process_id()})) # for people, not for the lock
+		claim.flush()
+		if claim_check_hook.is_valid():
+			claim_check_hook.call()
+		# Whoever lists second sees the other's claim (it can't be deleted), so
+		# at most one copy finds only its own.
+		var present := DirAccess.get_files_at(dir)
+		if present.size() == 1 and present[0] == name:
+			_claim = claim
+			_claim_name = name
 			return ""
-		if err != ERR_ALREADY_EXISTS:
-			return "could not create the save lock (%s); opened read-only" % error_string(err)
-		var owner := _read_owner()
-		if not _is_stale(owner):
-			return "the save is in use by another running copy of LEDGER (pid %s); opened read-only" % owner.get("pid", "?")
-		# Stale: remove it only if it still belongs to the same dead owner.
-		if _read_owner() != owner:
-			continue
-		DirAccess.remove_absolute(_owner_file())
-		DirAccess.remove_absolute(_lock_dir())
-	return "could not take the save lock; opened read-only"
-
-
-func _is_stale(owner: Dictionary) -> bool:
-	var now := Time.get_unix_time_from_system()
-	if owner.is_empty():
-		# Unreadable or missing owner file: judge by the newest timestamp we have.
-		var stamp := FileAccess.get_modified_time(_owner_file())
-		if stamp == 0:
-			stamp = FileAccess.get_modified_time(_lock_dir())
-		return stamp != 0 and now - stamp > LOCK_STALE_SEC
-	return now - float(owner.get("heartbeat", 0.0)) > LOCK_STALE_SEC
-
-
-func _read_owner() -> Dictionary:
-	if not FileAccess.file_exists(_owner_file()):
-		return {}
-	# A half-written owner file is normal (heartbeat mid-write), so parse quietly.
-	var json := JSON.new()
-	if json.parse(FileAccess.get_file_as_string(_owner_file())) != OK:
-		return {}
-	return json.data if typeof(json.data) == TYPE_DICTIONARY else {}
-
-
-func _write_owner() -> Error:
-	var f := FileAccess.open(_owner_file(), FileAccess.WRITE)
-	if f == null:
-		return FileAccess.get_open_error()
-	f.store_string(JSON.stringify({"pid": OS.get_process_id(), "token": _lock_token,
-		"heartbeat": Time.get_unix_time_from_system()}))
-	f.flush()
-	var err := f.get_error()
-	f.close()
-	return err
-
-
-func _owns_lock() -> bool:
-	return not _lock_token.is_empty() and _read_owner().get("token", "") == _lock_token
-
-
-## Someone else holds the lock now: stop writing for the rest of the session.
-func _lose_lock() -> void:
-	_lock_token = ""
-	if startup_error.is_empty():
-		startup_error = "lost the save lock to another running copy of LEDGER; saving is off until restart"
-	if _ledger != null and _ledger.write_error.is_empty():
-		_ledger.write_error = startup_error
+		claim.close()
+		DirAccess.remove_absolute(dir.path_join(name))
+	return "another copy of LEDGER claimed the save at the same moment; opened read-only"
 
 
 func _release_lock() -> void:
-	if _owns_lock():
-		DirAccess.remove_absolute(_owner_file())
-		DirAccess.remove_absolute(_lock_dir())
-	_lock_token = ""
+	if _claim != null:
+		_claim.close()
+		_claim = null
+		DirAccess.remove_absolute(_lock_dir().path_join(_claim_name))
+		DirAccess.remove_absolute(_lock_dir()) # only succeeds once it is empty
+	_claim_name = ""

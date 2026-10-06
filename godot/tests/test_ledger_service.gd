@@ -99,7 +99,7 @@ func test_undeclared_or_near_duplicate_tags_are_refused() -> void:
 	check_eq(svc.extract(DAHL, GRIEF, "core"), "", "the declared memory still works")
 
 
-# --- Single writer (Aashu, 2026-10-03) ----------------------------------------
+# --- Single writer (Aashu, 2026-10-03; held claim files 2026-10-06) ----------
 
 func test_second_instance_on_the_same_save_is_read_only() -> void:
 	var path := temp_path("svc_lock")
@@ -116,67 +116,162 @@ func test_second_instance_on_the_same_save_is_read_only() -> void:
 	check_eq(third.npc_state(DAHL).dialogue_state, "cold_efficient", "and sees the owner's write")
 
 
-func test_stale_lock_is_taken_over() -> void:
-	var cases := {
-		"crashed owner (heartbeat 11 s old)": {"pid": 2147480, "token": "x",
-			"heartbeat": Time.get_unix_time_from_system() - 11},
-		"pid now reused by a live process, old heartbeat": {"pid": OS.get_process_id(), "token": "x",
-			"heartbeat": Time.get_unix_time_from_system() - 3600},
-	}
-	for name: String in cases:
-		var path := temp_path("svc_stale")
-		var lock_dir := ProjectSettings.globalize_path(path + ".lock")
-		DirAccess.make_dir_recursive_absolute(lock_dir)
-		var f := FileAccess.open(lock_dir + "/owner.json", FileAccess.WRITE)
-		f.store_string(JSON.stringify(cases[name]))
-		f.close()
-		var svc := service(path)
-		check_eq(svc.extract(DAHL, GRIEF, "core"), "", "%s: lock taken, write works" % name)
-		svc.free()
-		check(not DirAccess.dir_exists_absolute(lock_dir), "%s: lock released on exit" % name)
-
-
-func test_fresh_lock_from_another_process_is_respected() -> void:
-	# The pid is not ours and not one Godot started; only the heartbeat counts.
-	var path := temp_path("svc_foreign")
-	var lock_dir := ProjectSettings.globalize_path(path + ".lock")
-	DirAccess.make_dir_recursive_absolute(lock_dir)
-	var f := FileAccess.open(lock_dir + "/owner.json", FileAccess.WRITE)
-	f.store_string(JSON.stringify({"pid": 2147480, "token": "other-game",
-		"heartbeat": Time.get_unix_time_from_system() - 3}))
-	f.close()
-	var svc: Node = track(Service.new())
-	check_has(svc.setup(RULES, path, "res://content/dialogue"), "in use", "live foreign owner respected")
-	check_has(svc.extract(DAHL, GRIEF, "core"), "in use", "no write")
-	check_eq(read_text(path), "", "nothing written")
-	DirAccess.remove_absolute(lock_dir + "/owner.json")
-	DirAccess.remove_absolute(lock_dir)
-
-
-func test_live_lock_with_unreadable_owner_file_is_not_stolen() -> void:
-	var path := temp_path("svc_garbled")
-	var lock_dir := ProjectSettings.globalize_path(path + ".lock")
-	DirAccess.make_dir_recursive_absolute(lock_dir)
-	var f := FileAccess.open(lock_dir + "/owner.json", FileAccess.WRITE)
-	f.store_string("{\"pid\": 12") # owner caught mid-heartbeat; file is fresh
-	f.close()
-	var svc: Node = track(Service.new())
-	check_has(svc.setup(RULES, path, "res://content/dialogue"), "in use", "fresh but unreadable lock is respected")
-	DirAccess.remove_absolute(lock_dir + "/owner.json")
-	DirAccess.remove_absolute(lock_dir)
-
-
-func test_lost_lock_stops_writing() -> void:
-	var path := temp_path("svc_lost")
+func test_claims_left_by_exited_copies_are_cleared() -> void:
+	var path := temp_path("svc_dead_claims")
+	var dir := ProjectSettings.globalize_path(path + ".lock")
+	# A copy that crashed (its claim file stays behind, closed) and a lock from
+	# before 2026-10-06 (owner.json).
+	for name in ["4242-1-1.claim", "owner.json"]:
+		write_text(dir.path_join(name), "{}")
 	var svc := service(path)
-	var f := FileAccess.open(ProjectSettings.globalize_path(path + ".lock") + "/owner.json", FileAccess.WRITE)
-	f.store_string(JSON.stringify({"pid": OS.get_process_id(), "token": "someone-else",
-		"heartbeat": Time.get_unix_time_from_system()}))
-	f.close()
-	check_has(svc.extract(DAHL, GRIEF, "core"), "lost the save lock", "write refused")
+	check_eq(svc.extract(DAHL, GRIEF, "core"), "", "save taken over, write works")
+	check_eq(DirAccess.get_files_at(dir).size(), 1, "only our own claim is left")
+	svc.free()
+	check(not DirAccess.dir_exists_absolute(dir), "lock folder removed on exit")
+
+
+## Deterministic version of two copies starting at the same moment: a rival claim
+## appears between creating ours and checking, and is held open like a live copy.
+func test_claim_appearing_during_our_check_makes_us_back_off() -> void:
+	var path := temp_path("svc_collide")
+	var dir := ProjectSettings.globalize_path(path + ".lock")
+	var rival := [] # filled by the hook; an Array so the lambda can change it
+	var svc: Node = track(Service.new())
+	svc.claim_check_hook = func() -> void:
+		if rival.is_empty():
+			rival.append(FileAccess.open(dir.path_join("9999-1-1.claim"), FileAccess.WRITE))
+	check_has(svc.setup(RULES, path, "res://content/dialogue"), "in use by another running copy", "backed off")
+	check_has(svc.extract(DAHL, GRIEF, "core"), "in use", "can't write")
 	check_eq(read_text(path), "", "nothing written")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path + ".lock") + "/owner.json")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path + ".lock"))
+	check_eq(Array(DirAccess.get_files_at(dir)), ["9999-1-1.claim"], "our claim was withdrawn, the rival's kept")
+	rival[0].close()
+	DirAccess.remove_absolute(dir.path_join("9999-1-1.claim"))
+	DirAccess.remove_absolute(dir)
+
+
+func test_other_platforms_open_read_only() -> void:
+	var path := temp_path("svc_platform")
+	write_text(path, '{"torn')
+	var svc: Node = track(Service.new())
+	svc.platform = "Linux"
+	check_has(svc.setup(RULES, path, "res://content/dialogue"), "needs Windows", "read-only off Windows")
+	check_has(svc.extract(DAHL, GRIEF, "core"), "needs Windows", "can't write")
+	check_eq(read_text(path), '{"torn', "save not repaired or touched")
+
+
+# Real second processes. Children run lock_child.gd with -- --ledger-test, so
+# their own autoload never opens the real save either.
+
+const LOCK_CHILD := "res://tests/helpers/lock_child.gd"
+
+
+func spawn(mode: String, save: String, signals: String) -> int:
+	return OS.create_process(OS.get_executable_path(), PackedStringArray(["--headless", "--path",
+		ProjectSettings.globalize_path("res://"), "--script", LOCK_CHILD, "--", "--ledger-test", mode,
+		ProjectSettings.globalize_path(save), signals]))
+
+
+func wait_until(condition: Callable, timeout_ms: int) -> bool:
+	var until := Time.get_ticks_msec() + timeout_ms
+	while not condition.call() and Time.get_ticks_msec() < until:
+		OS.delay_msec(20)
+	return condition.call()
+
+
+func signal_text(signals: String, name: String) -> String:
+	return FileAccess.get_file_as_string(signals.path_join(name))
+
+
+## Suspends or resumes a whole process at OS level (like a debugger or a stuck
+## driver would), through ntdll via PowerShell.
+func set_suspended(pid: int, suspended: bool) -> void:
+	var fn := "NtSuspendProcess" if suspended else "NtResumeProcess"
+	var script := ("Add-Type -Namespace L -Name N -MemberDefinition '[DllImport(\"ntdll.dll\")] public static extern int %s(IntPtr h);';"
+		+ " [L.N]::%s([Diagnostics.Process]::GetProcessById(%d).Handle) | Out-Null") % [fn, fn, pid]
+	OS.execute("powershell.exe", PackedStringArray(["-NoProfile", "-NonInteractive", "-Command", script]))
+
+
+func can_spawn() -> bool:
+	if OS.get_name() != "Windows":
+		check(true, "skipped: the writer lock is Windows-only")
+		return false
+	return true
+
+
+func test_suspended_owner_keeps_the_save_and_writes_after_resuming() -> void:
+	if not can_spawn():
+		return
+	var path := temp_path("svc_suspended")
+	var signals := ProjectSettings.globalize_path(temp_dir("signals"))
+	var pid := spawn("hold", path, signals)
+	check(wait_until(func() -> bool: return FileAccess.file_exists(signals.path_join("ready_%d" % pid)), 30000), "child started")
+	check_eq(signal_text(signals, "ready_%d" % pid), "", "child owns the save")
+	set_suspended(pid, true)
+	OS.delay_msec(11000) # longer than the old 10 s staleness window
+	var svc: Node = track(Service.new())
+	check_has(svc.setup(RULES, path, "res://content/dialogue"), "in use by another running copy", "suspended owner keeps the save")
+	check_has(svc.extract(DAHL, GRIEF, "core"), "in use", "no write while it is suspended")
+	set_suspended(pid, false)
+	write_text(signals.path_join("go"), "")
+	check(wait_until(func() -> bool: return not OS.is_process_running(pid), 30000), "child finished")
+	check_eq(signal_text(signals, "done_%d" % pid), "", "the resumed owner's write is accepted")
+	var after := service(path)
+	check_eq(after.npc_state(DAHL).dialogue_state, "cold_efficient", "and is history")
+	check_eq(read_text(path).split("\n", false).size(), 1, "exactly one event on disk")
+
+
+func test_killed_owner_frees_the_save_at_once() -> void:
+	if not can_spawn():
+		return
+	var path := temp_path("svc_killed")
+	var signals := ProjectSettings.globalize_path(temp_dir("signals"))
+	var pid := spawn("hold", path, signals)
+	check(wait_until(func() -> bool: return FileAccess.file_exists(signals.path_join("ready_%d" % pid)), 30000), "child started")
+	var svc: Node = track(Service.new())
+	check_has(svc.setup(RULES, path, "res://content/dialogue"), "in use", "live owner respected")
+	OS.kill(pid)
+	# Windows closes a killed process's files a moment after the kill returns,
+	# so retry briefly; the old heartbeat lock needed 10 s here.
+	var started := Time.get_ticks_msec()
+	var next: Node
+	var problem := "not tried"
+	while not problem.is_empty() and Time.get_ticks_msec() - started < 3000:
+		if next != null:
+			next.free()
+			OS.delay_msec(50)
+		next = Service.new()
+		problem = next.setup(RULES, path, "res://content/dialogue")
+	track(next)
+	check_eq(problem, "", "save taken over after the kill")
+	check(Time.get_ticks_msec() - started < 3000, "within 3 s (took %d ms)" % (Time.get_ticks_msec() - started))
+	check_eq(next.extract(DAHL, GRIEF, "core"), "", "and writes")
+
+
+func test_copies_started_together_never_both_write() -> void:
+	if not can_spawn():
+		return
+	var path := temp_path("svc_race")
+	var signals := ProjectSettings.globalize_path(temp_dir("signals"))
+	var pids: Array[int] = []
+	for i in 6:
+		pids.append(spawn("race", path, signals))
+	var all_waiting := func() -> bool:
+		return pids.all(func(p: int) -> bool: return FileAccess.file_exists(signals.path_join("waiting_%d" % p)))
+	check(wait_until(all_waiting, 60000), "all six copies ready")
+	write_text(signals.path_join("start"), "") # they all poll for this every 1 ms
+	check(wait_until(func() -> bool: return pids.all(func(p: int) -> bool: return not OS.is_process_running(p)), 60000), "all finished")
+	var owners := 0
+	for p in pids:
+		var result := signal_text(signals, "result_%d" % p)
+		if result.begins_with("OWNER "):
+			owners += 1
+			check_eq(result, "OWNER ", "the owner's write is accepted")
+		else:
+			check(result.begins_with("READONLY ") and result.contains("opened read-only"), "pid %d: %s" % [p, result])
+	check(owners <= 1, "at most one copy owns the save (got %d)" % owners)
+	var after := service(path)
+	check_eq(read_text(path).split("\n", false).size(), owners, "one event per owner, no duplicates")
+	check_eq(after.startup_error, "", "the save still loads")
 
 
 func test_failed_write_turns_saving_off_and_emits_nothing() -> void:

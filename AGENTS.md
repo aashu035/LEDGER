@@ -73,11 +73,12 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
 - 2026-10-02: Claude does all authoring; Antigravity and Freebuff only review (see "Who works where").
 - 2026-10-03, persistence contract (Q1-Q5, approved):
   1. An event is saved only when the whole line + "\n" was written, `flush`/`close` reported no error, and the file grew by exactly that many bytes. Order: persist -> verify -> apply state -> notify scenes. "Saved" means handed to the OS, not proof against a power cut (Godot has no fsync).
-  2. Single writer: one running game owns the save via `ledger.ndjson.lock/` (atomic directory create + heartbeat every 2 s; stale after 10 s without a heartbeat). Anyone else is read-only. Staleness is by heartbeat only, because Godot's `OS.is_process_running()` doesn't see other processes on Windows.
+  2. Single writer: one running game owns the save; anyone else is read-only. (Mechanism replaced 2026-10-06, see below; the heartbeat lock allowed two writers after a pause longer than 10 s.)
   3. A last line without "\n" is never history, even if it is a valid event: it goes to `ledger.ndjson.torn` as raw bytes.
   4. Memories are declared per NPC in `npc_rules.json` (`memories: {tag: {weight_tier}}`), populated only from approved canon. Undeclared, malformed or near-duplicate tags are refused, never normalized.
   5. Three cases: a write failure during play turns saving off for the session (no repair); a torn last line is quarantined at startup; any other damage is refused and left byte-for-byte untouched. Recovery checks every complete line before changing anything, never promotes an unconfirmed tail, and is idempotent.
 - 2026-10-06, write outcome (refines Q1/Q5): after every append the log reads back what is on disk, so the running game and the next load always agree on whether an event exists. Whole line + "\n" on disk = saved (applied and announced; if the OS reported an error on the way, saving still turns off). Nothing or a fragment without "\n" = not saved (saving off; the next load sets the fragment aside). Anything else, or unreadable = unknown: not applied, saving off, the player is told to restart. Return codes alone never decide.
+- 2026-10-06, single-writer mechanism (approved; Windows-only for this phase): each copy that wants the save creates its own claim file in `ledger.ndjson.lock/` and keeps it open all session. Windows won't let another process delete (or rename the folder around) a file a live process holds open, and frees it when that process exits or is killed. So a claim can be cleared only once its owner can no longer write; suspended, sleeping or clock-skewed owners keep it; no timestamps. After claiming, a copy lists the folder again and backs off if any other claim is there. Godot opens files with read/write sharing, so holding the save open would not exclude writers. Linux and macOS allow deleting open files, so there the save always opens read-only.
 - 2026-10-06, camera: keep first person for the whole game. Dahl's counter is lowered only in the planned tidy-up revision of the frozen district, keeping the stall's design and proportions as far as practical. Until then Dahl being hidden behind the counter is expected, not a code defect.
 - 2026-10-06, Beat A: unresolved. Target NPC, memory tag, weight tier and whether Dahl is locked until Beat A are all TBD. No Beat A data in `npc_rules.json`, no Dahl gate, no Beat A event until Aashu approves canonical values. The non-canon state/trigger docs are not implementation authority. Reviewers should not block other work on this.
 - 2026-10-06, gate: no new implementation on top of `7e1385a` until Antigravity and Freebuff have each reviewed it independently and it is approved.
@@ -89,8 +90,13 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
 - The district has 13 lights but no sky or environment; the game scene adds its own WorldEnvironment.
 
 ## Where we stopped (update at the end of every session)
-- 2026-10-06: `7e1385a` (persistence contract) still awaits independent review; suite re-run today: 76 passed. Camera and Beat A are decided (see Decisions). `e0860d2` was NOT approved; `8fc722e` was.
-- Next: Antigravity and Freebuff review `7e1385a` from the actual diff and repo (not from the test count): write-failure handling, torn-log recovery, byte preservation, lock/heartbeat and stale owners, memory-tag validation, test isolation, service-level validation, runtime behaviour, regressions from `8fc722e`. After approval, build. Nothing else is queued.
+- 2026-10-06: Antigravity's review of `7e1385a` found the heartbeat-lock race (real), a write-verification gap (real) and test isolation relying on a flag (real). `7e1385a` stays NOT approved. A reviewer also overwrote the real save; it was restored byte-for-byte. Fixes, each its own commit, each guard broken on purpose and caught by a test, real save MD5 unchanged after every run:
+  - `17f5050` real-save guard in `run_tests.ps1` + reviewer hands-off rule;
+  - `54c5e1c` (C) tests and tools fail closed, never open the real save;
+  - `558be93` (B) every append read back; game and next load always agree;
+  - (A) held claim files replace the heartbeat lock (see Decisions); commit hash in `git log`.
+- Not automated, needs a person: put the PC to sleep/hibernate while the game owns the save, then start a second copy (expected read-only). Clock changes can't matter: the lock reads no time at all.
+- Next: Antigravity and Freebuff review `7e1385a` together with the four commits above, from the actual diff (`git diff f28a8cd..HEAD -- godot run_tests.ps1`) and by running things, never by touching the real save. After approval, build. Nothing else is queued.
 
 ## Open questions (waiting on Aashu)
 - Beat A canonical values (see Decisions, 2026-10-06).
