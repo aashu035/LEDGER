@@ -45,6 +45,12 @@ func _ready() -> void:
 		save = TEST_LOG % OS.get_process_id()
 		for leftover in [save, save + ".torn"]:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(leftover))
+	elif is_script_run():
+		# Tests and tools start with --script. Without an explicit test save they
+		# get no save at all: the real one belongs to the game only.
+		var reason := _close("started with --script but without `-- --ledger-test`; no save opened (the real save is only for the game)")
+		push_error("LedgerService: " + reason)
+		return
 	var problem := setup(DEFAULT_RULES, save, DEFAULT_DIALOGUE_DIR)
 	if not problem.is_empty():
 		push_error("LedgerService: " + problem)
@@ -68,7 +74,10 @@ func _notification(what: int) -> void:
 
 
 ## Loads rules and replays the log. Returns "" or the reason it can't write.
+## In a script or test run the real save is refused before any file is touched.
 func setup(rules_path: String, p_log_path: String, dialogue_dir: String) -> String:
+	if (is_script_run() or OS.get_cmdline_user_args().has("--ledger-test")) and is_real_save(p_log_path):
+		return _close("refused to open the real save (%s) from a script or test run" % DEFAULT_LOG)
 	_release_lock()
 	log_path = p_log_path
 	_dialogue_dir = dialogue_dir
@@ -83,6 +92,34 @@ func setup(rules_path: String, p_log_path: String, dialogue_dir: String) -> Stri
 	if startup_error.is_empty() and not lock_problem.is_empty():
 		startup_error = lock_problem
 	return startup_error
+
+
+## True when Godot was started to run a script (`--script`/`-s`, e.g. the test
+## runner or a tool) rather than the game. The game's main loop has no script.
+static func is_script_run() -> bool:
+	var args := OS.get_cmdline_args()
+	var loop := Engine.get_main_loop()
+	return args.has("--script") or args.has("-s") or (loop != null and loop.get_script() != null)
+
+
+## True if `path` names the real save, however it is spelled.
+static func is_real_save(path: String) -> bool:
+	return _comparable(path) == _comparable(DEFAULT_LOG)
+
+
+static func _comparable(path: String) -> String:
+	var full := ProjectSettings.globalize_path(path).replace("\\", "/").simplify_path()
+	return full.to_lower() if OS.get_name() == "Windows" else full
+
+
+## Opens nothing and refuses every write with `reason` (which it returns).
+func _close(reason: String) -> String:
+	_release_lock()
+	log_path = ""
+	_rules = NpcRules.new()
+	_ledger = Ledger.new(_rules)
+	startup_error = reason
+	return reason
 
 
 ## Returns "" on success, otherwise why nothing happened. The memory must be

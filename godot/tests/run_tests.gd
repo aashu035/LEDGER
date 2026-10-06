@@ -11,6 +11,7 @@ const SUITES := [
 	"res://tests/test_ledger_random.gd",
 	"res://tests/test_ledger_persistence.gd",
 	"res://tests/test_ledger_service.gd",
+	"res://tests/test_isolation.gd",
 	"res://tests/test_district_import.gd",
 	"res://tests/test_scenes.gd",
 ]
@@ -33,6 +34,12 @@ class EngineLog extends Logger:
 
 
 func _initialize() -> void:
+	if not OS.get_cmdline_user_args().has("--ledger-test"):
+		# Without it LedgerService opens no save at all; refuse rather than run
+		# every test against a closed service. ./run_tests.ps1 passes it.
+		printerr("REFUSED: start the tests with `-- --ledger-test` (./run_tests.ps1 does) so they use a temp save.")
+		quit(2)
+		return
 	# Run once the tree is live, so scenes added by a test get _ready() and
 	# signals like a real game; from _initialize they would stay inert.
 	_run.call_deferred()
