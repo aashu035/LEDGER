@@ -77,6 +77,45 @@ func test_failed_write_at_every_point_never_becomes_history() -> void:
 		check_eq(again.record(event("e2b", "bought_back", "e1")), "", "%s writing works after restart" % where)
 
 
+## Aashu, 2026-10-06: the same event must never be absent for the running game
+## and present for the next load (or the other way round). Each case breaks one
+## write differently; "saved" null means the outcome can't be known, so the game
+## must say so and ask for a restart instead of guessing.
+func test_running_game_and_next_load_agree_on_every_write_outcome() -> void:
+	var e2 := event("e2", "bought_back", "e1")
+	var full := line_bytes(e2).size()
+	var cases := [
+		{"name": "clean write", "fault": {}, "saved": true, "off": false},
+		{"name": "every byte landed but a write error was reported", "fault": {"fault_report_error": true}, "saved": true, "off": true},
+		{"name": "nothing landed", "fault": {"fault_write_bytes": 0}, "saved": false, "off": true},
+		{"name": "all but the newline landed", "fault": {"fault_write_bytes": full - 1}, "saved": false, "off": true},
+		{"name": "half landed and an error was reported", "fault": {"fault_write_bytes": full / 2, "fault_report_error": true}, "saved": false, "off": true},
+		{"name": "the file can't be read back", "fault": {"fault_unreadable": true}, "saved": null, "off": true},
+		{"name": "other bytes appeared after the line", "fault": {"fault_extra_bytes": '{"x":1'.to_utf8_buffer()}, "saved": null, "off": true},
+	]
+	for c: Dictionary in cases:
+		var path := temp_path("agree")
+		_temp_files.append(path + ".torn")
+		var ledger := loaded(path)
+		check_eq(ledger.record(event("e1", "extracted")), "", "%s: e1 saved" % c.name)
+		for key: String in c.fault:
+			ledger._log.set(key, c.fault[key])
+		var problem := ledger.record(e2)
+		var in_game := ledger.event_count() == 2
+		var next := Ledger.new(rules, LedgerLog.new(path))
+		var on_disk := next.load_from_log().is_empty() and next.event_count() == 2
+		if c.saved == null:
+			check_has(problem, "restart required", "%s: says it can't tell" % c.name)
+			check(not in_game, "%s: not shown as saved before the restart" % c.name)
+		else:
+			check_eq(in_game, c.saved, "%s: running game has e2" % c.name)
+			check_eq(on_disk, c.saved, "%s: next load has e2" % c.name)
+			check_eq(problem.is_empty(), c.saved, "%s: record() returned '%s'" % [c.name, problem])
+		check_eq(not ledger.write_error.is_empty(), c.off, "%s: saving off" % c.name)
+		if c.off:
+			check(not ledger.record(event("e3", "extracted", "", "joy.first_sale")).is_empty(), "%s: next write refused" % c.name)
+
+
 func test_write_refused_if_someone_else_changed_the_save() -> void:
 	var path := temp_path("external")
 	var ledger := loaded(path)

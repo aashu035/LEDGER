@@ -17,6 +17,7 @@ Run the tests from the repo root: `./run_tests.ps1` (exit 0 = all passed).
 - One extraction per memory (Aashu, 2026-09-30): once a target+tag has been extracted it can never be extracted again, even after a buy-back. The projection itself still handles extract -> buy-back -> extract correctly (tested), so the rule can be relaxed later in validation alone.
 - A log that breaks any rule, or has a malformed line, refuses to load (error names the line).
 - Persistence contract (see AGENTS.md "Decisions", 2026-10-03): an event is applied only after its write is verified; any failed write turns saving off until restart; a last line without "\n" is always moved to `ledger.ndjson.torn` (raw bytes), never kept; complete lines are validated before any repair and never rewritten.
+- Write outcome (2026-10-06): every append is read back; the event joins the state exactly when the next load would see it. Unknown outcomes (unreadable, unexpected bytes) refuse all writes with "restart required". Tested case by case in `test_ledger_persistence.gd`.
 - One writer at a time: `LedgerService` holds `ledger.ndjson.lock/` with a heartbeat; other copies are read-only.
 - `extract()` accepts only memories declared for the NPC in `content/npc_rules.json`, with the declared tier.
 - `tests/test_ledger_random.gd`: random events vs a separate model of the rules and of NPC state; exact crash-cut comparison; random hostile calls through `LedgerService`. `tests/test_ledger_persistence.gd`: failed writes at every byte position, byte preservation, blocked repairs, idempotent recovery.

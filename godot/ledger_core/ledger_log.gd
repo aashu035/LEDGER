@@ -3,16 +3,32 @@ extends RefCounted
 ## L1 storage: an append-only NDJSON file, one MemoryEvent per line, each line
 ## ended by "\n". It never rewrites a complete line.
 ##
-## Persistence contract (Aashu, 2026-10-03): an append counts only if the whole
-## line and its "\n" were handed to the OS with no reported error and the file
-## grew by exactly that many bytes. Godot has no fsync, so a power cut can still
-## lose the last confirmed event; that is an accepted limit, not a guarantee.
-## Deciding what may be appended is Ledger's job.
+## Persistence contract (Aashu, 2026-10-03, refined 2026-10-06): after every
+## append the file is read back, and the event counts as saved exactly when the
+## next load would see it (the whole line and its "\n", nothing else). Anything
+## that went wrong on the way is still reported, so writing can stop. Godot has
+## no fsync, so a power cut can still lose the last confirmed event; that is an
+## accepted limit, not a guarantee. Deciding what may be appended is Ledger's job.
+
+## What append() found on disk afterwards. The running game and the next load
+## must agree on whether an event exists, so the outcome comes from reading the
+## file back, never from write/flush return codes alone.
+enum { SAVED, NOT_SAVED, UNKNOWN }
 
 var path: String
+## Why the last append was not clean ("" if it was). Can be set even when the
+## line is SAVED (e.g. the OS reported an error but every byte landed).
+var last_problem := ""
 ## Test-only fault injection: when >= 0, the next append writes only this many
 ## bytes and reports success, like a disk that fails without saying so.
 var fault_write_bytes := -1
+## Test-only: the next append writes every byte but reports a write error.
+var fault_report_error := false
+## Test-only: after the next append the file can't be read back.
+var fault_unreadable := false
+## Test-only: these bytes land right after the next appended line, as if
+## something else wrote to the save at the same moment.
+var fault_extra_bytes := PackedByteArray()
 ## File size after the last load or confirmed append; -1 = not known yet.
 ## An append refuses to run if the file is not this size (an earlier write left
 ## bytes behind, or something else wrote to the save).
@@ -37,37 +53,83 @@ func mark_loaded() -> void:
 	_expected_size = size_on_disk()
 
 
-func append(event: MemoryEvent) -> Error:
+## Appends one event as a line. Returns:
+## - SAVED: the whole line and its "\n" are on disk right after the old end, and
+##   nothing else, so the next load will have it;
+## - NOT_SAVED: nothing landed, or only part of the line without its "\n", which
+##   the next load sets aside as an unconfirmed tail;
+## - UNKNOWN: neither can be shown (unreadable, other bytes appeared, ...).
+## A line contains no "\n" except its last byte (JSON escapes newlines), so a
+## fragment can never pass for a whole line.
+func append(event: MemoryEvent) -> int:
+	last_problem = ""
 	var data := (event.to_json_line() + "\n").to_utf8_buffer()
 	var dir := path.get_base_dir()
 	if not dir.is_empty() and not DirAccess.dir_exists_absolute(dir):
 		var dir_err := DirAccess.make_dir_recursive_absolute(dir)
 		if dir_err != OK:
-			return dir_err
+			last_problem = "could not create the save folder (%s)" % error_string(dir_err)
+			return NOT_SAVED
 	var before := size_on_disk()
 	if before < 0:
-		return ERR_FILE_CANT_READ
+		last_problem = "could not read the save's size"
+		return NOT_SAVED
 	if _expected_size >= 0 and before != _expected_size:
-		return ERR_FILE_CORRUPT
+		last_problem = "the save changed outside this game (%d bytes, expected %d)" % [before, _expected_size]
+		return NOT_SAVED
 	var file := FileAccess.open(path, FileAccess.READ_WRITE if exists() else FileAccess.WRITE)
 	if file == null:
-		return FileAccess.get_open_error()
+		last_problem = "could not open the save (%s)" % error_string(FileAccess.get_open_error())
+		return NOT_SAVED
 	file.seek_end()
 	var payload := data
 	if fault_write_bytes >= 0:
 		payload = data.slice(0, fault_write_bytes)
 		fault_write_bytes = -1
-	var stored := file.store_buffer(payload)
+	var stored := file.store_buffer(payload + fault_extra_bytes)
+	fault_extra_bytes = PackedByteArray()
 	file.flush()
 	var err := file.get_error()
 	file.close()
+	if fault_report_error:
+		fault_report_error = false
+		err = ERR_FILE_CANT_WRITE
+	var reported := ""
 	if not stored or err != OK:
-		return err if err != OK else FAILED
-	# close() and flush() report nothing, so confirm the bytes actually landed.
-	if size_on_disk() != before + data.size():
-		return ERR_FILE_CORRUPT
-	_expected_size = before + data.size()
-	return OK
+		reported = "the write reported %s" % error_string(err if err != OK else FAILED)
+	var outcome := _read_back(before, data)
+	if outcome == SAVED:
+		_expected_size = before + data.size()
+		last_problem = reported
+	elif outcome == NOT_SAVED:
+		last_problem = reported if not reported.is_empty() else "the line did not reach the save"
+	else:
+		last_problem = "could not read back what reached the save" + ("; " + reported if not reported.is_empty() else "")
+	return outcome
+
+
+## Compares what is on disk after `before` with the line just written.
+func _read_back(before: int, data: PackedByteArray) -> int:
+	if fault_unreadable:
+		fault_unreadable = false
+		return UNKNOWN
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return UNKNOWN
+	var size := f.get_length()
+	if size < before:
+		f.close()
+		return UNKNOWN
+	f.seek(before)
+	var tail := f.get_buffer(size - before)
+	f.close()
+	if tail.size() != size - before:
+		return UNKNOWN
+	if tail == data:
+		return SAVED
+	if tail == data.slice(0, tail.size()):
+		return NOT_SAVED
+	return UNKNOWN
 
 
 ## Reads the raw file without changing it. Complete lines are the ones ended by

@@ -195,6 +195,33 @@ func test_failed_write_turns_saving_off_and_emits_nothing() -> void:
 	check_eq(next.extract(DAHL, GRIEF, "core"), "", "restart: saving works again")
 
 
+func test_saved_despite_a_reported_error_counts_and_stops_saving() -> void:
+	var path := temp_path("svc_saved_err")
+	var svc := service(path)
+	var changed := changes_of(svc)
+	svc._ledger._log.fault_report_error = true
+	check_eq(svc.extract(DAHL, GRIEF, "core"), "", "the extraction is on disk, so it counts")
+	check_eq(changed, [DAHL], "scenes are told")
+	check_eq(svc.npc_state(DAHL).dialogue_state, "cold_efficient", "Dahl goes cold")
+	check_has(svc.buy_back(DAHL, GRIEF), "saving is off until restart", "but saving stops")
+	svc.free()
+	var next := service(path)
+	check_eq(next.npc_state(DAHL).dialogue_state, "cold_efficient", "restart agrees with the running game")
+
+
+func test_unknown_write_outcome_asks_for_a_restart() -> void:
+	var path := temp_path("svc_unknown_outcome")
+	var svc := service(path)
+	var changed := changes_of(svc)
+	svc._ledger._log.fault_unreadable = true
+	check_has(svc.extract(DAHL, GRIEF, "core"), "restart required", "the player is told to restart")
+	check_eq(changed, [], "no change announced while unknown")
+	check_has(svc.buy_back(DAHL, GRIEF), "restart required", "every later write says the same")
+	svc.free()
+	var next := service(path)
+	check_eq(next.npc_state(DAHL).dialogue_state, "cold_efficient", "after the restart the disk decides")
+
+
 func test_unknown_npc_id_is_refused() -> void:
 	var path := temp_path("svc_unknown")
 	var svc := service(path)

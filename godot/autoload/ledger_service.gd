@@ -126,8 +126,9 @@ func _close(reason: String) -> String:
 ## declared for this NPC in npc_rules.json with exactly this tier; tags are
 ## matched exactly, never trimmed or case-folded.
 func extract(npc_id: String, memory_tag: String, weight_tier: String) -> String:
-	if not startup_error.is_empty():
-		return startup_error
+	var blocked := _write_blocked()
+	if not blocked.is_empty():
+		return blocked
 	# Every NPC a scene can touch must exist in content, so a mistyped id fails
 	# loudly instead of quietly recording events against a nobody.
 	if not _rules.has_npc(npc_id):
@@ -142,8 +143,9 @@ func extract(npc_id: String, memory_tag: String, weight_tier: String) -> String:
 
 ## Buys back the currently extracted memory. Returns "" on success.
 func buy_back(npc_id: String, memory_tag: String) -> String:
-	if not startup_error.is_empty():
-		return startup_error
+	var blocked := _write_blocked()
+	if not blocked.is_empty():
+		return blocked
 	var original := _ledger.open_extraction(npc_id, memory_tag)
 	if original == null:
 		return "'%s' is not currently extracted from %s" % [memory_tag, npc_id]
@@ -174,6 +176,14 @@ func dialogue_lines(npc_id: String) -> PackedStringArray:
 		push_error("LedgerService: %s: each state must map to a list of lines" % path)
 		return PackedStringArray()
 	return PackedStringArray(lines)
+
+
+## Why no write can happen this session ("" if writing works). Checked first,
+## so the player sees "restart required" rather than a misleading reason.
+func _write_blocked() -> String:
+	if not startup_error.is_empty():
+		return startup_error
+	return _ledger.write_error
 
 
 func _record(event: MemoryEvent) -> String:

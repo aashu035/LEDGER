@@ -61,10 +61,15 @@ func load_from_log(allow_repair: bool = true) -> String:
 	return ""
 
 
-## Returns "" on success, otherwise why the event was rejected. An event joins
-## the state only after its write is confirmed; any failed or unconfirmed write
-## disables writing for the rest of the session, so no later event can land on
-## top of a partial one.
+## Returns "" if the event is saved, otherwise why not. The state follows what
+## the file holds, read back after the write, so this game and the next load
+## always agree on whether the event exists:
+## - saved: it joins the state (if the disk reported trouble on the way, writing
+##   still stops for the session);
+## - not saved: it does not join, and writing stops for the session, so no later
+##   event can land on top of a fragment;
+## - unknown: it does not join, writing stops, and the message says to restart,
+##   since only a fresh load can tell.
 func record(event: MemoryEvent) -> String:
 	if not write_error.is_empty():
 		return write_error
@@ -73,10 +78,15 @@ func record(event: MemoryEvent) -> String:
 		return problem
 	var stored := event.copy()
 	if _log != null:
-		var err := _log.append(stored)
-		if err != OK:
-			write_error = "could not save to the ledger log (%s); saving is off until restart" % error_string(err)
+		var outcome := _log.append(stored)
+		if outcome == LedgerLog.UNKNOWN:
+			write_error = "could not tell whether the last change was saved (%s); saving is off, restart required" % _log.last_problem
 			return write_error
+		if outcome == LedgerLog.NOT_SAVED:
+			write_error = "could not save to the ledger log (%s); saving is off until restart" % _log.last_problem
+			return write_error
+		if not _log.last_problem.is_empty():
+			write_error = "the ledger log reported a problem after saving (%s); saving is off until restart" % _log.last_problem
 	_accept(stored)
 	return ""
 
