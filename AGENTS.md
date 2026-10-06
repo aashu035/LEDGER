@@ -74,6 +74,9 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
   3. A last line without "\n" is never history, even if it is a valid event: it goes to `ledger.ndjson.torn` as raw bytes.
   4. Memories are declared per NPC in `npc_rules.json` (`memories: {tag: {weight_tier}}`), populated only from approved canon. Undeclared, malformed or near-duplicate tags are refused, never normalized.
   5. Three cases: a write failure during play turns saving off for the session (no repair); a torn last line is quarantined at startup; any other damage is refused and left byte-for-byte untouched. Recovery checks every complete line before changing anything, never promotes an unconfirmed tail, and is idempotent.
+- 2026-10-06, camera: keep first person for the whole game. Dahl's counter is lowered only in the planned tidy-up revision of the frozen district, keeping the stall's design and proportions as far as practical. Until then Dahl being hidden behind the counter is expected, not a code defect.
+- 2026-10-06, Beat A: unresolved. Target NPC, memory tag, weight tier and whether Dahl is locked until Beat A are all TBD. No Beat A data in `npc_rules.json`, no Dahl gate, no Beat A event until Aashu approves canonical values. The non-canon state/trigger docs are not implementation authority. Reviewers should not block other work on this.
+- 2026-10-06, gate: no new implementation on top of `7e1385a` until Antigravity and Freebuff have each reviewed it independently and it is approved.
 
 ## Task 3 contract (district)
 - `res://assets/district/assessors_quarter_rev35.glb` is the locked Rev 35 district (byte-identical to Higgsfield; MD5 `f6ca09a7...`). Its import script already drops the debug groups and stray lamp and gives every mesh static collision. Instance it; never edit or re-export it.
@@ -82,13 +85,11 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
 - The district has 13 lights but no sky or environment; the game scene adds its own WorldEnvironment.
 
 ## Where we stopped (update at the end of every session)
-- 2026-10-03: persistence-contract commit `7e1385a` is written and verified by Claude and awaits a fresh review. `e0860d2` itself was NOT approved; the new commit replaces its approach. Approved earlier: `8fc722e` (Dahl beat, security).
-- Verification done for it: full suite green (76 tests), deliberate breakage of each new safeguard caught, two real game processes on one save (owner live / clean exit / killed), real play-through of the district, real save byte-identical before and after.
-- Next: reviewers review the new commit from scratch. Then Aashu decides Camera and Beat A (below). Nothing else is queued.
+- 2026-10-06: `7e1385a` (persistence contract) still awaits independent review; suite re-run today: 76 passed. Camera and Beat A are decided (see Decisions). `e0860d2` was NOT approved; `8fc722e` was.
+- Next: Antigravity and Freebuff review `7e1385a` from the actual diff and repo (not from the test count): write-failure handling, torn-log recovery, byte preservation, lock/heartbeat and stale owners, memory-tag validation, test isolation, service-level validation, runtime behaviour, regressions from `8fc722e`. After approval, build. Nothing else is queued.
 
 ## Open questions (waiting on Aashu)
-- Camera: first person hides Dahl behind his counter (counter top y 2.95 on a 1.3 m base, eye height 1.5). Either third person for the whole game, or keep first person and lower the stall in the tidy-up revision. Not a code defect; don't change the camera until Aashu decides.
-- Beat A: canon orders the beats (clean extraction, then Dahl) but defines no Beat A target, memory, or Dahl lock. `LEDGER_Act1_StateMachine_v0.1`, `LEDGER_LDD8_Trigger_Patch_v0.1` and the Rev36 handoff are not in this folder and are not canon. Don't build a gate until Aashu approves a source.
+- Beat A canonical values (see Decisions, 2026-10-06).
 - Choices made in the core without canon: Dahl's baseline dialogue is `personal`; `deposited`/`stolen` don't change NPC state yet.
 
 ## Higgsfield 3D projects (connector; free plan, 0 credits)
