@@ -36,6 +36,9 @@ Claude Code writes and commits all code, scenes, tests and dialogue. Antigravity
 | Reviewers | Antigravity, Freebuff (GLM) | Read files, run `./run_tests.ps1`, run the game. **No edits, no commits, no installs.** Report findings to Aashu as text. |
 | Owner | Aashu | Canon docs, `godot/content/npc_rules.json` (Claude edits it only with approval), every design decision. |
 
+### Hands off the real save (everyone, reviewers especially)
+`%APPDATA%\Godot\app_userdata\LEDGER\ledger.ndjson` (and its `.torn`, `.tmp`, `.lock`) is Aashu's real save. Never create, edit, move, delete or "plant" anything there, not even a sentinel. To prove isolation, record its MD5 before and after and compare; `run_tests.ps1` already does this and fails (exit 3) if anything in it changed. To test against a save, copy it elsewhere or set `$env:APPDATA` to a scratch folder for that process. (2026-10-06: a reviewer overwrote it with a sentinel line; it was restored byte-for-byte, MD5 `3B6FA21FDAA2F8810BA982F57156E27C`.)
+
 ### What reviewers check
 Report each finding as: file:line, what is wrong, how to reproduce, severity (high / medium / low). A finding without a way to reproduce it is a guess; say so.
 1. **Security:** anything that reads or writes files (`LedgerLog`, `LedgerService`, dialogue loading), path handling, JSON parsing of save data, anything that could run code from data, credentials in the repo.
