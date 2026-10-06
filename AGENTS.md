@@ -94,7 +94,7 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
   - `17f5050` real-save guard in `run_tests.ps1` + reviewer hands-off rule;
   - `54c5e1c` (C) tests and tools fail closed, never open the real save;
   - `558be93` (B) every append read back; game and next load always agree;
-  - (A) held claim files replace the heartbeat lock (see Decisions); commit hash in `git log`.
+  - `f223cc6` (A) held claim files replace the heartbeat lock (see Decisions).
 - Not automated, needs a person: put the PC to sleep/hibernate while the game owns the save, then start a second copy (expected read-only). Clock changes can't matter: the lock reads no time at all.
 - Next: Antigravity and Freebuff review `7e1385a` together with the four commits above, from the actual diff (`git diff f28a8cd..HEAD -- godot run_tests.ps1`) and by running things, never by touching the real save. After approval, build. Nothing else is queued.
 
