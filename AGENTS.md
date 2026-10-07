@@ -81,7 +81,8 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
 - 2026-10-06, single-writer mechanism (approved; Windows-only for this phase): each copy that wants the save creates its own claim file in `ledger.ndjson.lock/` and keeps it open all session. Windows won't let another process delete (or rename the folder around) a file a live process holds open, and frees it when that process exits or is killed. So a claim can be cleared only once its owner can no longer write; suspended, sleeping or clock-skewed owners keep it; no timestamps. After claiming, a copy lists the folder again and backs off if any other claim is there. Godot opens files with read/write sharing, so holding the save open would not exclude writers. Linux and macOS allow deleting open files, so there the save always opens read-only.
 - 2026-10-06, camera: keep first person for the whole game. Dahl's counter is lowered only in the planned tidy-up revision of the frozen district, keeping the stall's design and proportions as far as practical. Until then Dahl being hidden behind the counter is expected, not a code defect.
 - 2026-10-06, Beat A: unresolved. Target NPC, memory tag, weight tier and whether Dahl is locked until Beat A are all TBD. No Beat A data in `npc_rules.json`, no Dahl gate, no Beat A event until Aashu approves canonical values. The non-canon state/trigger docs are not implementation authority. Reviewers should not block other work on this.
-- 2026-10-06, gate: no new implementation on top of `7e1385a` until Antigravity and Freebuff have each reviewed it independently and it is approved.
+- 2026-10-06, gate: no new implementation on top of `7e1385a` until Antigravity and Freebuff have each reviewed it independently and it is approved. **Cleared 2026-10-07**: Antigravity approved; Freebuff approved with one medium test gap (path aliases of the real save) and one low caveat (it couldn't rerun the child-process tests from its workspace); Aashu approved the persistence work for development to continue, with the path-alias check as a hardening item.
+- 2026-10-07, test saves: script and test runs may only open saves that are plain files under `user://test_tmp/` (an allowlist, `LedgerService.is_test_save()`). A denylist of the real save's spellings can't work on Windows: `\\?\` and `//?/` prefixes, the volume-GUID path, the `C$` share, `::$DATA`, junctions and hard links all open the same file (shown in `tests/test_isolation.gd`). Remaining gap: a hard link to the real save planted inside `test_tmp` itself would pass (Godot can't see link counts). The game (F5) is unaffected.
 
 ## Task 3 contract (district)
 - `res://assets/district/assessors_quarter_rev35.glb` is the locked Rev 35 district (byte-identical to Higgsfield; MD5 `f6ca09a7...`). Its import script already drops the debug groups and stray lamp and gives every mesh static collision. Instance it; never edit or re-export it.
@@ -95,8 +96,10 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
   - `54c5e1c` (C) tests and tools fail closed, never open the real save;
   - `558be93` (B) every append read back; game and next load always agree;
   - `f223cc6` (A) held claim files replace the heartbeat lock (see Decisions).
-- Not automated, needs a person: put the PC to sleep/hibernate while the game owns the save, then start a second copy (expected read-only). Clock changes can't matter: the lock reads no time at all.
-- Next: Antigravity and Freebuff review `7e1385a` together with the four commits above, from the actual diff (`git diff f28a8cd..HEAD -- godot run_tests.ps1`) and by running things, never by touching the real save. After approval, build. Nothing else is queued.
+- 2026-10-07: both reviews in, gate cleared (see Decisions). Freebuff's path-alias gap was real: seven alias spellings opened the planted save past the old guard. Fixed by the test-save allowlist, with alias tests run in child processes against a planted save.
+- Not automated, needs a person: an F5 play-through (walk to Dahl, press E twice), and sleep/hibernate while the game owns the save, then start a second copy (expected read-only).
+- Next: nothing queued. Beat A stays open until Aashu sets its values.
+- For reviewers: the repo is `C:\Users\Harsh\OneDrive\Desktop\AI_Lab\LEDGER`, the Godot project is its `godot/` folder (run Godot with `--path` pointing there, or tests can't find `res://tests/...`).
 
 ## Open questions (waiting on Aashu)
 - Beat A canonical values (see Decisions, 2026-10-06).

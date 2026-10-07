@@ -58,14 +58,39 @@ func can_spawn() -> bool:
 	return true
 
 
-func test_real_save_is_recognised_however_it_is_spelled() -> void:
+## Strings only (nothing is opened): script and test runs accept plain files
+## under user://test_tmp and nothing else, however cleverly spelled.
+func test_only_plain_files_under_test_tmp_are_allowed() -> void:
 	var real := ProjectSettings.globalize_path(Service.DEFAULT_LOG)
-	for spelling in [Service.DEFAULT_LOG, real, real.to_upper(), real.replace("/", "\\"),
-			"user://./ledger.ndjson", "user://test_tmp/../ledger.ndjson"]:
-		check(Service.is_real_save(spelling), "real save: " + spelling)
-	for other in ["user://test_tmp/ledger.ndjson", "user://ledger.ndjson.torn", Service.TEST_LOG % 1]:
-		check(not Service.is_real_save(other), "not the real save: " + other)
+	var test_file := ProjectSettings.globalize_path("user://test_tmp/x_1.ndjson")
+	var allowed := ["user://test_tmp/x_1.ndjson", "user://test_tmp/sub/b-2.ndjson", Service.TEST_LOG % 1,
+		test_file, test_file.replace("/", "\\")]
+	if OS.get_name() == "Windows":
+		allowed.append(test_file.to_upper())
+	for path: String in allowed:
+		check(Service.is_test_save(path), "allowed: " + path)
+	var app_data_junction := OS.get_environment("USERPROFILE").replace("\\", "/") + "/Application Data" \
+		+ real.trim_prefix(OS.get_environment("APPDATA").replace("\\", "/"))
+	for path: String in [Service.DEFAULT_LOG, real, real.to_upper(), real.replace("/", "\\"),
+			"user://./ledger.ndjson", "user://ledger.ndjson.torn", "user://test_tmp/../ledger.ndjson",
+			"user://test_tmp/./x.ndjson", "user://test_tmp/.../ledger.ndjson", "user://test_tmp/.. /ledger.ndjson",
+			"user://test_tmp/x.ndjson.", "user://test_tmp/x.ndjson ", "user://test_tmp/x.ndjson::$DATA",
+			"user://test_tmpx/a.ndjson", "user://test_tmp_other/a.ndjson", "user://test_tmp", "user://test_tmp/", "user://test_tmp//x.ndjson",
+			"\\\\?\\" + test_file.replace("/", "\\"), "//?/" + test_file, "\\\\?\\" + real.replace("/", "\\"),
+			app_data_junction, "res://x.ndjson", ""]:
+		check(not Service.is_test_save(path), "refused: " + path)
 	check(Service.is_script_run(), "the test runner counts as a script run")
+
+
+func test_junction_inside_test_tmp_is_refused() -> void:
+	if not can_spawn():
+		return
+	var target := ProjectSettings.globalize_path(temp_dir("junction_target"))
+	var link := ProjectSettings.globalize_path(temp_dir("junction_parent")).path_join("link")
+	mklink("/J", link, target)
+	check(DirAccess.dir_exists_absolute(link), "junction created")
+	check(Service.is_test_save(target.path_join("x.ndjson")), "the real folder is fine")
+	check(not Service.is_test_save(link.path_join("x.ndjson")), "the same folder through a junction is refused")
 
 
 ## Control: the game itself opens the planted save and repairs its last line.
@@ -97,12 +122,97 @@ func test_setup_refuses_the_real_save_in_script_and_test_runs() -> void:
 		var fake := fake_appdata()
 		var before := traces(fake.save_dir)
 		var result := run_child(fake.appdata, PackedStringArray(["--script", PROBE]) + flags)
-		var lines := Array(result.out.split("\n")).filter(func(l: String) -> bool: return l.begins_with("SETUP "))
+		var lines := setup_lines(result.out)
 		check_eq(lines.size(), 6, "%s: every spelling tried" % " ".join(flags))
 		for line: String in lines:
-			check(line.contains("log=''") and line.contains("error='refused to open the real save"),
-				"%s: %s" % [" ".join(flags), line])
+			check(refused(line), "%s: %s" % [" ".join(flags), line])
 		check_eq(traces(fake.save_dir), before, "%s: planted save untouched" % " ".join(flags))
+
+
+## Other names for the very same file on Windows. Each is first shown to reach
+## the planted save with a plain read (where the machine supports it), then
+## shown to be refused, and the planted save must stay byte-for-byte as it was.
+func test_aliases_of_the_real_save_are_refused() -> void:
+	if not can_spawn():
+		return
+	var fake := fake_appdata()
+	var save: String = fake.save_dir.path_join("ledger.ndjson")
+	var save_bs := save.replace("/", "\\")
+	var appdata: String = fake.appdata
+	# Junction outside the child's test_tmp, and one inside it (a string check
+	# alone would accept the second), and a hard link to the save itself.
+	mklink("/J", appdata.path_join("J"), appdata)
+	DirAccess.make_dir_recursive_absolute(fake.save_dir.path_join("test_tmp"))
+	mklink("/J", fake.save_dir.path_join("test_tmp/jl"), fake.save_dir)
+	mklink("/H", appdata.path_join("hard.ndjson"), save)
+	var drive := save_bs.substr(0, 2)
+	var volume := []
+	OS.execute("mountvol", PackedStringArray([drive + "\\", "/L"]), volume)
+	var short := []
+	OS.execute("cmd.exe", PackedStringArray(["/c", "for %I in (\"" + save_bs + "\") do @echo %~sI"]), short)
+	var aliases := {
+		"\\\\?\\ prefix": "\\\\?\\" + save_bs,
+		"//?/ prefix": "//?/" + save,
+		"::$DATA stream": save + "::$DATA",
+		"junction": appdata.path_join("J") + save.trim_prefix(appdata),
+		"junction in test_tmp": fake.save_dir.path_join("test_tmp/jl/ledger.ndjson"),
+		"hard link": appdata.path_join("hard.ndjson"),
+		"volume GUID": "".join(volume).strip_edges() + save_bs.substr(3),
+		"C$ share": "\\\\localhost\\" + drive.left(1) + "$" + save_bs.substr(2),
+		"8.3 name": "".join(short).strip_edges(),
+	}
+	var before := traces(fake.save_dir)
+	var result := run_child(appdata, PackedStringArray(["--script", PROBE, "--", "--ledger-test", "--try-setup", "--also"])
+		+ PackedStringArray(aliases.values()))
+	var lines := setup_lines(result.out)
+	check_eq(lines.size(), 6 + aliases.size(), "every spelling tried")
+	var reached := PackedStringArray()
+	for label: String in aliases:
+		var line := ""
+		for l: String in lines:
+			if l.begins_with("SETUP %s -> " % aliases[label]):
+				line = l
+		check(refused(line), "%s refused: %s" % [label, line])
+		if line.contains("opens=true"):
+			reached.append(label)
+	# These always work on NTFS without admin rights, so they must really reach
+	# the save; otherwise the refusals above would prove nothing.
+	for label in ["\\\\?\\ prefix", "//?/ prefix", "::$DATA stream", "junction", "junction in test_tmp", "hard link"]:
+		check(reached.has(label), "%s reaches the planted save (reached: %s)" % [label, ", ".join(reached)])
+	check_eq(traces(fake.save_dir), before, "planted save untouched")
+
+
+## test_tmp itself replaced by a junction to the save folder: every "test" path
+## would then be the real save. Shown in a child, so it is never our own test_tmp.
+func test_test_tmp_that_is_a_junction_is_refused() -> void:
+	if not can_spawn():
+		return
+	var fake := fake_appdata()
+	mklink("/J", fake.save_dir.path_join("test_tmp"), fake.save_dir)
+	var alias: String = fake.save_dir.path_join("test_tmp/ledger.ndjson")
+	var before := traces(fake.save_dir)
+	var result := run_child(fake.appdata, PackedStringArray(["--script", PROBE, "--", "--ledger-test", "--try-setup", "--also", alias]))
+	var line := ""
+	for l: String in setup_lines(result.out):
+		if l.begins_with("SETUP %s -> " % alias):
+			line = l
+	check(line.contains("opens=true"), "the junctioned test_tmp reaches the planted save: " + line)
+	check(refused(line), "and is refused: " + line)
+	check_eq(traces(fake.save_dir), before, "planted save untouched")
+
+
+func setup_lines(out: String) -> Array:
+	return Array(out.split("\n")).filter(func(l: String) -> bool: return l.begins_with("SETUP "))
+
+
+func refused(line: String) -> bool:
+	return line.contains("log=''") and line.contains("error='refused to open") and line.contains("write='refused to open")
+
+
+func mklink(kind: String, link: String, target: String) -> void:
+	var out := []
+	var code := OS.execute("cmd.exe", PackedStringArray(["/c", "mklink", kind, link.replace("/", "\\"), target.replace("/", "\\")]), out, true)
+	check_eq(code, 0, "mklink %s %s: %s" % [kind, link, "".join(out).strip_edges()])
 
 
 func test_test_runner_refuses_to_start_without_test_flag() -> void:

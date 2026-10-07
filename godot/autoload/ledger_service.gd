@@ -22,8 +22,10 @@ signal npc_changed(npc_id: String)
 const DEFAULT_RULES := "res://content/npc_rules.json"
 const DEFAULT_LOG := "user://ledger.ndjson"
 const DEFAULT_DIALOGUE_DIR := "res://content/dialogue"
+## Script and test runs may only keep saves in here (see is_test_save()).
+const TEST_DIR := "user://test_tmp"
 ## Used instead of the real save when started with `-- --ledger-test`.
-const TEST_LOG := "user://test_tmp/autoload_%d.ndjson"
+const TEST_LOG := TEST_DIR + "/autoload_%d.ndjson"
 const DISTRICT := "assessors_quarter"
 ## Tries before giving up when another copy claims at the same moment.
 const CLAIM_ATTEMPTS := 3
@@ -74,10 +76,11 @@ func _notification(what: int) -> void:
 
 
 ## Loads rules and replays the log. Returns "" or the reason it can't write.
-## In a script or test run the real save is refused before any file is touched.
+## In a script or test run only a plain file under TEST_DIR is accepted, checked
+## before any file is touched.
 func setup(rules_path: String, p_log_path: String, dialogue_dir: String) -> String:
-	if (is_script_run() or OS.get_cmdline_user_args().has("--ledger-test")) and is_real_save(p_log_path):
-		return _close("refused to open the real save (%s) from a script or test run" % DEFAULT_LOG)
+	if (is_script_run() or OS.get_cmdline_user_args().has("--ledger-test")) and not is_test_save(p_log_path):
+		return _close("refused to open '%s' from a script or test run: only plain files under %s are allowed there" % [p_log_path, TEST_DIR])
 	_release_lock()
 	log_path = p_log_path
 	_dialogue_dir = dialogue_dir
@@ -102,14 +105,37 @@ static func is_script_run() -> bool:
 	return args.has("--script") or args.has("-s") or (loop != null and loop.get_script() != null)
 
 
-## True if `path` names the real save, however it is spelled.
-static func is_real_save(path: String) -> bool:
-	return _comparable(path) == _comparable(DEFAULT_LOG)
+## True if `path` is a plain file under TEST_DIR: spelled exactly like it (case
+## aside on Windows), every name below it made of letters, digits, "_", "-" and
+## inner dots, and no junction or symlink on the way. An allowlist on purpose:
+## the real save has more names than any string check can know (\\?\ and
+## volume-GUID prefixes, the C$ share, ::$DATA, junctions, hard links all open
+## it; see tests/test_isolation.gd). Not covered: a hard link to the real save
+## planted inside TEST_DIR itself, since Godot can't see link counts.
+static func is_test_save(path: String) -> bool:
+	var root := ProjectSettings.globalize_path(TEST_DIR).replace("\\", "/")
+	var full := ProjectSettings.globalize_path(path).replace("\\", "/")
+	if full.length() <= root.length() + 1 or full[root.length()] != "/":
+		return false
+	var head := full.substr(0, root.length())
+	if (head.nocasecmp_to(root) if OS.get_name() == "Windows" else head.casecmp_to(root)) != 0:
+		return false
+	var plain := RegEx.create_from_string("^[A-Za-z0-9_-]([A-Za-z0-9_.-]*[A-Za-z0-9_-])?$")
+	var at := root
+	if _is_link(at):
+		return false
+	for part in full.substr(root.length() + 1).split("/"):
+		if plain.search(part) == null:
+			return false
+		at = at.path_join(part)
+		if _is_link(at):
+			return false
+	return true
 
 
-static func _comparable(path: String) -> String:
-	var full := ProjectSettings.globalize_path(path).replace("\\", "/").simplify_path()
-	return full.to_lower() if OS.get_name() == "Windows" else full
+static func _is_link(path: String) -> bool:
+	var parent := DirAccess.open(path.get_base_dir())
+	return parent != null and parent.is_link(path.get_file())
 
 
 ## Opens nothing and refuses every write with `reason` (which it returns).

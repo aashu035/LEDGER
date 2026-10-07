@@ -74,8 +74,13 @@ static func _remove_tree(dir: String) -> void:
 	# Only ever below user://test_tmp, whatever a test passed in.
 	if not dir.begins_with(ProjectSettings.globalize_path("user://test_tmp/")) or dir.contains(".."):
 		return
+	var here := DirAccess.open(dir)
 	for sub in DirAccess.get_directories_at(dir):
-		_remove_tree(dir.path_join(sub))
+		if here != null and here.is_link(sub):
+			# A junction or symlink: remove the link only, never what it points to.
+			DirAccess.remove_absolute(dir.path_join(sub))
+		else:
+			_remove_tree(dir.path_join(sub))
 	for file in DirAccess.get_files_at(dir):
 		DirAccess.remove_absolute(dir.path_join(file))
 	DirAccess.remove_absolute(dir)

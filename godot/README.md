@@ -22,7 +22,7 @@ Run the tests from the repo root: `./run_tests.ps1` (exit 0 = all passed).
 - `extract()` accepts only memories declared for the NPC in `content/npc_rules.json`, with the declared tier.
 - `tests/test_ledger_random.gd`: random events vs a separate model of the rules and of NPC state; exact crash-cut comparison; random hostile calls through `LedgerService`. `tests/test_ledger_persistence.gd`: failed writes at every byte position, byte preservation, blocked repairs, idempotent recovery.
 - Run tests only via `./run_tests.ps1` (it passes `-- --ledger-test`, so the real save is never touched).
-- Test isolation fails closed (`tests/test_isolation.gd`): any `--script` run without `-- --ledger-test` gets no save at all, `setup()` refuses the real save (however the path is spelled) in script and test runs, and `run_tests.gd` refuses to start without the flag. `run_tests.ps1` also fails if the real save changed during the run.
+- Test isolation fails closed (`tests/test_isolation.gd`): any `--script` run without `-- --ledger-test` gets no save at all; in script and test runs `setup()` accepts only plain files under `user://test_tmp/` (an allowlist, because `\\?\`, volume-GUID, `C$`, `::$DATA`, junction and hard-link spellings all reach the real save; each is tested); `run_tests.gd` refuses to start without the flag. `run_tests.ps1` also fails if the real save changed during the run.
 
 ## Choices not taken from canon (change if wrong)
 - Dahl's baseline dialogue is `personal` (Level Design §13), not the C++ `default`.
