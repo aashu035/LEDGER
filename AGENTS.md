@@ -83,6 +83,9 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
 - 2026-10-06, Beat A: unresolved. Target NPC, memory tag, weight tier and whether Dahl is locked until Beat A are all TBD. No Beat A data in `npc_rules.json`, no Dahl gate, no Beat A event until Aashu approves canonical values. The non-canon state/trigger docs are not implementation authority. Reviewers should not block other work on this.
 - 2026-10-06, gate: no new implementation on top of `7e1385a` until Antigravity and Freebuff have each reviewed it independently and it is approved. **Cleared 2026-10-07**: Antigravity approved; Freebuff approved with one medium test gap (path aliases of the real save) and one low caveat (it couldn't rerun the child-process tests from its workspace); Aashu approved the persistence work for development to continue, with the path-alias check as a hardening item.
 - 2026-10-07, test saves: script and test runs may only open saves that are plain files under `user://test_tmp/` (an allowlist, `LedgerService.is_test_save()`). A denylist of the real save's spellings can't work on Windows: `\\?\` and `//?/` prefixes, the volume-GUID path, the `C$` share, `::$DATA`, junctions and hard links all open the same file (shown in `tests/test_isolation.gd`). Remaining gap: a hard link to the real save planted inside `test_tmp` itself would pass (Godot can't see link counts). The game (F5) is unaffected.
+- 2026-10-07, save layer CLOSED: the persistence bundle is approved as is, and the hard-link gap above is accepted for this solo game. No further save hardening, Windows edge-case handling or lock-folder cleanup unless an actual gameplay test exposes a real defect.
+- 2026-10-07, district: never edit district geometry inside Godot. Anything that blocks traversal (e.g. `Block_0` at the west road's north end) is reported to Aashu and fixed in Higgsfield, so the map stays the single source of truth. On import, drop the debug groups (`ReviewLabel`, `REV5`, `LD`).
+- 2026-10-07, Task 3 on Rev 36 (after Aashu's manual F5 and sleep tests pass, and only once the Rev 36 asset with the approved tidy-up exists): import it, keep the first-person camera, make the district traversable, place Dahl at his stall, and make sure the Assessment Chamber is inside the Hall and reachable. No Beat A values, and no changes to camera design, Beat A rules, memory tags, target NPCs or progression gates.
 
 ## Task 3 contract (district)
 - `res://assets/district/assessors_quarter_rev35.glb` is the locked Rev 35 district (byte-identical to Higgsfield; MD5 `f6ca09a7...`). Its import script already drops the debug groups and stray lamp and gives every mesh static collision. Instance it; never edit or re-export it.
@@ -97,8 +100,8 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
   - `558be93` (B) every append read back; game and next load always agree;
   - `f223cc6` (A) held claim files replace the heartbeat lock (see Decisions).
 - 2026-10-07: both reviews in, gate cleared (see Decisions). Freebuff's path-alias gap was real: seven alias spellings opened the planted save past the old guard. Fixed by the test-save allowlist, with alias tests run in child processes against a planted save.
-- Not automated, needs a person: an F5 play-through (walk to Dahl, press E twice), and sleep/hibernate while the game owns the save, then start a second copy (expected read-only).
-- Next: nothing queued. Beat A stays open until Aashu sets its values.
+- 2026-10-07: save layer closed (see Decisions). Waiting on Aashu's manual checks: an F5 play-through (walk to Dahl, press E twice), and sleep/hibernate while the game owns the save, then start a second copy (expected read-only).
+- Next: once those pass and Rev 36 exists, Task 3 on Rev 36 (see Decisions). Nothing before that. Beat A stays open until Aashu sets its values.
 - For reviewers: the repo is `C:\Users\Harsh\OneDrive\Desktop\AI_Lab\LEDGER`, the Godot project is its `godot/` folder (run Godot with `--path` pointing there, or tests can't find `res://tests/...`).
 
 ## Open questions (waiting on Aashu)
