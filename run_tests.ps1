@@ -1,4 +1,6 @@
 # Runs the Godot ledger_core tests headless. Set $env:GODOT to use a different Godot 4 console exe.
+# Prints only failures and the summary (saves agent context); -All also prints every PASS line.
+param([switch]$All)
 $godot = $env:GODOT
 if (-not $godot) {
     $godot = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe"
@@ -25,8 +27,14 @@ $before = Get-SaveFingerprint
 # Import once so class_name scripts are registered before --script runs.
 & $godot --headless --path $project --import 2>&1 | Out-Null
 # --ledger-test points the LedgerService autoload at a temp save, never the real one.
-& $godot --headless --path $project --script res://tests/run_tests.gd -- --ledger-test
+$output = & $godot --headless --path $project --script res://tests/run_tests.gd -- --ledger-test 2>&1
 $code = $LASTEXITCODE
+foreach ($line in $output) {
+    $text = "$line"
+    if ($All -or -not ($text.StartsWith("PASS  ") -or $text.StartsWith("Godot Engine v") -or $text.Trim() -eq "")) {
+        Write-Host $text
+    }
+}
 
 $after = Get-SaveFingerprint
 if ($after -ne $before) {

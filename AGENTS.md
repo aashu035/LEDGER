@@ -26,6 +26,9 @@ Imara: plain, tired, slightly hunched. Asymmetric coat (heavy wool one side, she
 - Don't mutate frozen or shared assets. Propose the change and wait for approval.
 - Never commit or print credentials (`higgsfield's.txt` is gitignored for that reason).
 - Hardware is limited (RTX 2050 4GB, 12GB RAM, C: nearly full). Don't install large tools or SDKs without asking.
+- Karpathy-style rules (from his Jan 2026 notes, as condensed by the community file): think before coding (state assumptions; ask when unsure instead of guessing), simplicity first (no extra abstractions or speculative features), surgical changes (touch only what the task needs), goal-driven (define the check that proves it's done, then run it). Plan before any multi-file change.
+- When explaining code or trade-offs to Aashu, write about 80% of the way to ASD-STE100 (short sentences, one idea each, common words; identifiers unchanged). Not for canon or dialogue.
+- Visual checks, in stages: numbers-only tests first; from the district import on, scripted low-resolution (960x540 or less) screenshots against approved golden images; live MCP or computer use only when nothing else can reach the problem, and never while the real save is open.
 
 ## Who works where (from 2026-10-02)
 Claude Code writes and commits all code, scenes, tests and dialogue. Antigravity and Freebuff are **reviewers only**.
