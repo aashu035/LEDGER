@@ -1,6 +1,10 @@
 # Runs the Godot ledger_core tests headless. Set $env:GODOT to use a different Godot 4 console exe.
 # Prints only failures and the summary (saves agent context); -All also prints every PASS line.
+# Exit 0 only if Godot ran, the import and the test run both exited 0, a valid RESULT
+# line reports no failures and at least $minPassed passes. Exit 3 if the real save changed.
 param([switch]$All)
+# Passing tests on 2026-10-19. Raise it on purpose when tests are added; never lower it to make a run pass.
+$minPassed = 89
 $godot = $env:GODOT
 if (-not $godot) {
     $godot = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe"
@@ -23,16 +27,50 @@ function Get-SaveFingerprint {
     }) -join "`n"
 }
 $before = Get-SaveFingerprint
+$failures = @()
 
-# Import once so class_name scripts are registered before --script runs.
-& $godot --headless --path $project --import 2>&1 | Out-Null
-# --ledger-test points the LedgerService autoload at a temp save, never the real one.
-$output = & $godot --headless --path $project --script res://tests/run_tests.gd -- --ledger-test 2>&1
-$code = $LASTEXITCODE
-foreach ($line in $output) {
-    $text = "$line"
-    if ($All -or -not ($text.StartsWith("PASS  ") -or $text.StartsWith("Godot Engine v") -or $text.Trim() -eq "")) {
-        Write-Host $text
+# The runner's own checks first (fake Godot, scratch APPDATA); the self-check sets the skip flag.
+if (-not $env:LEDGER_SKIP_RUNNER_SELFCHECK) {
+    $selfcheck = Join-Path $project "tests\runner_selfcheck.ps1"
+    $selfOut = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $selfcheck 2>&1 | ForEach-Object { "$_" })
+    $selfCode = $LASTEXITCODE
+    foreach ($text in $selfOut) {
+        if ($All -or -not $text.StartsWith("PASS  ")) { Write-Host $text }
+    }
+    if ($selfCode -ne 0) { $failures += "runner self-check failed (exit $selfCode)" }
+}
+
+if ($failures.Count -eq 0 -and -not (Get-Command $godot -ErrorAction SilentlyContinue)) {
+    $failures += "Godot not found at $godot"
+}
+if ($failures.Count -eq 0) {
+    # Import once so class_name scripts are registered before --script runs.
+    $importOut = @(& $godot --headless --path $project --import 2>&1 | ForEach-Object { "$_" })
+    if ($LASTEXITCODE -ne 0) {
+        $importOut | Select-Object -Last 10 | ForEach-Object { Write-Host $_ }
+        $failures += "import failed (exit $LASTEXITCODE)"
+    }
+}
+if ($failures.Count -eq 0) {
+    # --ledger-test points the LedgerService autoload at a temp save, never the real one.
+    $output = @(& $godot --headless --path $project --script res://tests/run_tests.gd -- --ledger-test 2>&1 | ForEach-Object { "$_" })
+    $code = $LASTEXITCODE
+    foreach ($text in $output) {
+        if ($All -or -not ($text.StartsWith("PASS  ") -or $text.StartsWith("Godot Engine v") -or $text.Trim() -eq "")) {
+            Write-Host $text
+        }
+    }
+    if ($code -ne 0) { $failures += "test run exited $code" }
+    $results = @($output | Where-Object { $_ -match '^RESULT: \d+ passed, \d+ failed -> (OK|FAILED)$' })
+    if ($results.Count -ne 1) {
+        $failures += "no valid RESULT line (found $($results.Count))"
+    } else {
+        $null = $results[0] -match '^RESULT: (\d+) passed, (\d+) failed -> (OK|FAILED)$'
+        $passed = [int]$Matches[1]
+        $failed = [int]$Matches[2]
+        if ($failed -gt 0) { $failures += "$failed test(s) failed" }
+        if ($Matches[3] -ne "OK") { $failures += "RESULT says $($Matches[3])" }
+        if ($passed -lt $minPassed) { $failures += "$passed passed, below the baseline of $minPassed" }
     }
 }
 
@@ -43,4 +81,5 @@ if ($after -ne $before) {
     exit 3
 }
 Write-Host "real save untouched: $($before -replace "`n", '; ')"
-exit $code
+foreach ($reason in $failures) { Write-Host "RUNNER FAIL: $reason" }
+exit $(if ($failures.Count -eq 0) { 0 } else { 1 })
