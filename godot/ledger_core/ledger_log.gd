@@ -29,6 +29,9 @@ var fault_unreadable := false
 ## Test-only: these bytes land right after the next appended line, as if
 ## something else wrote to the save at the same moment.
 var fault_extra_bytes := PackedByteArray()
+## Test-only: the next scan() can't read the existing save, as if another
+## process held it open without sharing.
+var fault_read_fails := false
 ## File size after the last load or confirmed append; -1 = not known yet.
 ## An append refuses to run if the file is not this size (an earlier write left
 ## bytes behind, or something else wrote to the save).
@@ -63,6 +66,11 @@ func mark_loaded() -> void:
 ## fragment can never pass for a whole line.
 func append(event: MemoryEvent) -> int:
 	last_problem = ""
+	if _expected_size < 0:
+		# Only a successful load (or a confirmed append) sets it; without it a
+		# write could land on history this game never read.
+		last_problem = "the save has not been loaded, so its size is unknown"
+		return NOT_SAVED
 	var data := (event.to_json_line() + "\n").to_utf8_buffer()
 	var dir := path.get_base_dir()
 	if not dir.is_empty() and not DirAccess.dir_exists_absolute(dir):
@@ -74,7 +82,7 @@ func append(event: MemoryEvent) -> int:
 	if before < 0:
 		last_problem = "could not read the save's size"
 		return NOT_SAVED
-	if _expected_size >= 0 and before != _expected_size:
+	if before != _expected_size:
 		last_problem = "the save changed outside this game (%d bytes, expected %d)" % [before, _expected_size]
 		return NOT_SAVED
 	var file := FileAccess.open(path, FileAccess.READ_WRITE if exists() else FileAccess.WRITE)
@@ -135,10 +143,29 @@ func _read_back(before: int, data: PackedByteArray) -> int:
 ## Reads the raw file without changing it. Complete lines are the ones ended by
 ## "\n"; anything after the last "\n" is an unconfirmed tail.
 ## Returns {"entries": [{"line": int, "event": MemoryEvent}], "tail_offset": int
-## (-1 if none), "bytes": PackedByteArray}. Unreadable lines come back as events
-## with a shape_error, so nothing is silently dropped.
+## (-1 if none), "bytes": PackedByteArray, "read_error": String}. Unreadable lines
+## come back as events with a shape_error, so nothing is silently dropped. A save
+## that exists but can't be read fully sets read_error and returns no entries:
+## a failed read is never an empty save.
 func scan() -> Dictionary:
-	var bytes := FileAccess.get_file_as_bytes(path) if exists() else PackedByteArray()
+	var bytes := PackedByteArray()
+	var read_error := ""
+	if exists():
+		var f: FileAccess = null if fault_read_fails else FileAccess.open(path, FileAccess.READ)
+		var why := "test fault" if fault_read_fails else ""
+		fault_read_fails = false
+		if f == null:
+			if why.is_empty():
+				why = error_string(FileAccess.get_open_error())
+		else:
+			var size := f.get_length()
+			bytes = f.get_buffer(size)
+			if bytes.size() != size:
+				why = "read %d of %d bytes" % [bytes.size(), size]
+			f.close()
+		if not why.is_empty():
+			read_error = "could not read the existing save (%s)" % why
+			return {"entries": [] as Array[Dictionary], "tail_offset": -1, "bytes": PackedByteArray(), "read_error": read_error}
 	var entries: Array[Dictionary] = []
 	var start := 0
 	var line_no := 0
@@ -150,7 +177,7 @@ func scan() -> Dictionary:
 			entries.append({"line": line_no, "event": event})
 		start = newline + 1
 		newline = bytes.find(10, start)
-	return {"entries": entries, "tail_offset": start if start < bytes.size() else -1, "bytes": bytes}
+	return {"entries": entries, "tail_offset": start if start < bytes.size() else -1, "bytes": bytes, "read_error": ""}
 
 
 ## Moves the unconfirmed tail (bytes from `offset`, exactly as on disk) to

@@ -21,6 +21,7 @@ func test_random_sequences_match_the_reference_rules() -> void:
 	for run in RUNS:
 		var path := temp_path("random_%d" % run)
 		var ledger := Ledger.new(rules, LedgerLog.new(path))
+		ledger.load_from_log() # a new game: no save yet
 		var model := _new_model()
 		var lines := 0
 		for step in STEPS:
@@ -62,6 +63,7 @@ func test_random_crash_points_never_brick_the_save() -> void:
 		var path := temp_path("crash_%d" % run)
 		_temp_files.append(path + ".torn")
 		var ledger := Ledger.new(rules, LedgerLog.new(path))
+		ledger.load_from_log() # a new game: no save yet
 		var model := _new_model()
 		for step in 15:
 			var e := _random_event(model)

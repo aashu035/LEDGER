@@ -208,3 +208,81 @@ func test_nul_byte_line_is_refused() -> void:
 	put_bytes(path, data)
 	check_has(Ledger.new(rules, LedgerLog.new(path)).load_from_log(), "line 2: line is not valid UTF-8", "refused")
 	check_eq(get_bytes(path), data, "untouched")
+
+
+# --- An existing save that can't be read (Codex finding 1, reopened 2026-10-19) ---
+# A failed read must never pass for an empty save: that loads no history, and the
+# next write lands a second "evt-000001" that makes the save refuse to load.
+
+func test_unreadable_existing_save_refuses_to_load_and_stays_untouched() -> void:
+	var path := temp_path("unreadable")
+	_temp_files.append(path + ".torn")
+	var data := line_bytes(event("evt-000001", "extracted"))
+	put_bytes(path, data)
+	var ledger := Ledger.new(rules, LedgerLog.new(path))
+	ledger._log.set("fault_read_fails", true)
+	var problem := ledger.load_from_log()
+	check_has(problem, "could not read the existing save", "load refused with a clear reason")
+	check_eq(ledger.event_count(), 0, "nothing loaded")
+	check(not ledger.write_error.is_empty(), "writing disabled")
+	check_has(ledger.record(event("evt-000001", "extracted", "", "joy.first_sale")), "could not read the existing save", "write refused")
+	check_eq(get_bytes(path), data, "zero bytes written, save byte-identical")
+	check(not FileAccess.file_exists(path + ".torn"), "nothing set aside")
+	check_eq(loaded(path).event_count(), 1, "the history is still there once it can be read")
+
+
+func test_append_refuses_until_the_save_was_loaded() -> void:
+	var path := temp_path("not_loaded")
+	var data := line_bytes(event("evt-000001", "extracted"))
+	put_bytes(path, data)
+	var save_log := LedgerLog.new(path) # never loaded: the expected size is unknown (-1)
+	check_eq(save_log.append(event("evt-000001", "extracted", "", "joy.first_sale")), LedgerLog.NOT_SAVED, "append refused")
+	check_has(save_log.last_problem, "not been loaded", "reason given")
+	check_eq(get_bytes(path), data, "zero bytes written")
+
+
+func test_missing_save_starts_a_new_game_and_saves() -> void:
+	var path := temp_path("new_game")
+	check(not FileAccess.file_exists(path), "no save yet")
+	var ledger := loaded(path)
+	check_eq(ledger.event_count(), 0, "empty history")
+	var e1 := event("evt-000001", "extracted")
+	check_eq(ledger.record(e1), "", "first write saved")
+	check_eq(get_bytes(path), line_bytes(e1), "save holds exactly that line")
+	check_eq(loaded(path).event_count(), 1, "and loads again")
+
+
+## Windows integration: a real second process holds the scratch save open with no
+## sharing. It signals "locked" only after the open succeeded; the load is tried
+## only after that signal, so no timing is guessed.
+func test_save_locked_by_another_process_refuses_to_load() -> void:
+	if OS.get_name() != "Windows":
+		check(true, "skipped: share-mode locks are Windows-only")
+		return
+	var path := temp_path("locked")
+	_temp_files.append(path + ".torn")
+	var data := line_bytes(event("evt-000001", "extracted"))
+	put_bytes(path, data)
+	var signals := ProjectSettings.globalize_path(temp_dir("lock_signals"))
+	var file := ProjectSettings.globalize_path(path)
+	var script := ("$f = [IO.File]::Open('%s', 'Open', 'Read', 'None'); New-Item -ItemType File '%s' | Out-Null; "
+		+ "$end = (Get-Date).AddSeconds(60); while (-not (Test-Path '%s') -and (Get-Date) -lt $end) { Start-Sleep -Milliseconds 20 }; $f.Close()") \
+		% [file, signals.path_join("locked"), signals.path_join("release")]
+	var pid := OS.create_process("powershell.exe", PackedStringArray(["-NoProfile", "-NonInteractive", "-Command", script]))
+	check(pid > 0, "child started")
+	var until := Time.get_ticks_msec() + 30000
+	while not FileAccess.file_exists(signals.path_join("locked")) and Time.get_ticks_msec() < until:
+		OS.delay_msec(20)
+	var locked := FileAccess.file_exists(signals.path_join("locked"))
+	check(locked, "child reports the save is locked")
+	if locked:
+		var ledger := Ledger.new(rules, LedgerLog.new(path))
+		check_has(ledger.load_from_log(), "could not read the existing save", "load refused while locked")
+		check_has(ledger.record(event("evt-000001", "extracted", "", "joy.first_sale")), "could not read the existing save", "write refused")
+	FileAccess.open(signals.path_join("release"), FileAccess.WRITE).close()
+	until = Time.get_ticks_msec() + 30000
+	while OS.is_process_running(pid) and Time.get_ticks_msec() < until:
+		OS.delay_msec(20)
+	check(not OS.is_process_running(pid), "child released the save")
+	check_eq(get_bytes(path), data, "save byte-identical")
+	check(not FileAccess.file_exists(path + ".torn"), "nothing set aside")

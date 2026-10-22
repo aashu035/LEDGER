@@ -40,6 +40,9 @@ func load_from_log(allow_repair: bool = true) -> String:
 	if _log == null:
 		return ""
 	var scan := _log.scan()
+	if not scan["read_error"].is_empty():
+		# Never treated as empty: nothing is loaded, written or repaired.
+		return _fail_load("%s: %s" % [_log.path, scan["read_error"]])
 	for entry: Dictionary in scan["entries"]:
 		var event: MemoryEvent = entry["event"]
 		var problem := validate(event)

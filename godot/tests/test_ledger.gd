@@ -20,6 +20,13 @@ func disk_ledger(path: String) -> Ledger:
 	return Ledger.new(rules, LedgerLog.new(path))
 
 
+## A new game on a path with no save yet, loaded like the game does before any write.
+func new_game(path: String) -> Ledger:
+	var ledger := disk_ledger(path)
+	check_eq(ledger.load_from_log(), "", "new game starts")
+	return ledger
+
+
 func log_lines(path: String) -> PackedStringArray:
 	return read_text(path).split("\n", false)
 
@@ -60,7 +67,7 @@ func test_dahl_buy_back_is_restored_but_changed() -> void:
 
 func test_buy_back_appends_and_never_rewrites_history() -> void:
 	var path := temp_path("history")
-	var ledger := disk_ledger(path)
+	var ledger := new_game(path)
 	var extraction := event("evt-001", "extracted")
 	ledger.record(extraction)
 	var first_line := log_lines(path)[0]
@@ -78,7 +85,7 @@ func test_buy_back_appends_and_never_rewrites_history() -> void:
 
 func test_projection_rebuilt_from_disk_matches_live_state() -> void:
 	var path := temp_path("rebuild")
-	var ledger := disk_ledger(path)
+	var ledger := new_game(path)
 	ledger.record(event("evt-001", "extracted"))
 	check_eq(ledger.rebuild_states(), ledger.states_snapshot(), "rebuild == live after extraction")
 	ledger.record(event("evt-002", "extracted", "", "violence.first_kill", "npc.rees", "significant"))
@@ -97,7 +104,7 @@ func test_projection_rebuilt_from_disk_matches_live_state() -> void:
 
 func test_duplicate_event_id_is_rejected_and_nothing_is_written() -> void:
 	var path := temp_path("duplicate")
-	var ledger := disk_ledger(path)
+	var ledger := new_game(path)
 	ledger.record(event("evt-001", "extracted"))
 	var before := read_text(path)
 	var problem := ledger.record(event("evt-001", "extracted", "", "joy.first_sale"))
@@ -145,7 +152,7 @@ func test_cannot_extract_a_memory_that_is_already_gone() -> void:
 
 func test_one_extraction_per_memory() -> void:
 	var path := temp_path("once")
-	var ledger := disk_ledger(path)
+	var ledger := new_game(path)
 	ledger.record(event("evt-001", "extracted"))
 	ledger.record(event("evt-002", "bought_back", "evt-001"))
 	var before := read_text(path)
