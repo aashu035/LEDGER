@@ -77,7 +77,7 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
 - 2026-10-03, persistence contract (Q1-Q5, approved):
   1. An event is saved only when the whole line + "\n" was written, `flush`/`close` reported no error, and the file grew by exactly that many bytes. Order: persist -> verify -> apply state -> notify scenes. "Saved" means handed to the OS, not proof against a power cut (Godot has no fsync).
   2. Single writer: one running game owns the save; anyone else is read-only. (Mechanism replaced 2026-10-06, see below; the heartbeat lock allowed two writers after a pause longer than 10 s.)
-  3. A last line without "\n" is never history, even if it is a valid event: it goes to `ledger.ndjson.torn` as raw bytes.
+  3. A last line without "\n" is never history, even if it is a valid event: it goes to `ledger.ndjson.torn` as raw bytes plus one \n separator.
   4. Memories are declared per NPC in `npc_rules.json` (`memories: {tag: {weight_tier}}`), populated only from approved canon. Undeclared, malformed or near-duplicate tags are refused, never normalized.
   5. Three cases: a write failure during play turns saving off for the session (no repair); a torn last line is quarantined at startup; any other damage is refused and left byte-for-byte untouched. Recovery checks every complete line before changing anything, never promotes an unconfirmed tail, and is idempotent.
 - 2026-10-06, write outcome (refines Q1/Q5): after every append the log reads back what is on disk, so the running game and the next load always agree on whether an event exists. Whole line + "\n" on disk = saved (applied and announced; if the OS reported an error on the way, saving still turns off). Nothing or a fragment without "\n" = not saved (saving off; the next load sets the fragment aside). Anything else, or unreadable = unknown: not applied, saving off, the player is told to restart. Return codes alone never decide.
@@ -116,6 +116,7 @@ Tests: run `./run_tests.ps1` from the repo root. The core lives in `godot/ledger
 ## Open questions (waiting on Aashu)
 - Beat A canonical values (see Decisions, 2026-10-06).
 - Choices made in the core without canon: Dahl's baseline dialogue is `personal`; `deposited`/`stolen` don't change NPC state yet.
+- Open, unverified (2026-10-19): if moving a torn tail fails after it was already appended to `.torn` (e.g. the repaired copy can't be written), each later start may append the same fragment to `.torn` again. Needs a regression test before any fix; not fixed.
 
 ## Higgsfield 3D projects (connector; free plan, 0 credits)
 - District `070beb6b-1d45-4d85-ab8e-e42e2263cdc8`: FROZEN. No edits without Aashu's explicit approval. Rev 35 is the locked baseline.
