@@ -353,11 +353,12 @@ func _update_camera_motion(delta: float) -> void:
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 	var grounded := is_on_floor() and not _is_sliding
 	var bob_amplitude := 0.0
+	var gait_ratio := clampf(horizontal_speed / SPRINT_SPEED, 0.0, 1.0)
 	if grounded and horizontal_speed > 0.6:
-		bob_amplitude = 0.014 if horizontal_speed < SPRINT_SPEED else 0.026
+		bob_amplitude = lerpf(0.010, 0.022, gait_ratio)
 		if _is_crouched:
 			bob_amplitude *= 0.45
-		_head_bob_phase += delta * lerpf(8.0, 14.0, clampf(horizontal_speed / SPRINT_SPEED, 0.0, 1.0))
+		_head_bob_phase += delta * lerpf(8.0, 14.0, gait_ratio)
 	var bob := sin(_head_bob_phase) * bob_amplitude if grounded else 0.0
 
 	# Damped spring produces a short landing compression and recovery.
