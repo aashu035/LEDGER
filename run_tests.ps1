@@ -4,7 +4,7 @@
 # line reports no failures and at least $minPassed passes. Exit 3 if the real save changed.
 param([switch]$All)
 # Passing tests on 2026-10-22 (89 + 4 unreadable-save tests). Raise it on purpose when tests are added; never lower it to make a run pass.
-$minPassed = 93
+$minPassed = 128
 $godot = $env:GODOT
 if (-not $godot) {
     $godot = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe"
@@ -15,12 +15,12 @@ $project = Join-Path $PSScriptRoot "godot"
 # taken before and after the run: a test run must leave it byte-for-byte alone.
 $saveDir = Join-Path $env:APPDATA "Godot\app_userdata\LEDGER"
 function Get-SaveFingerprint {
-    if (-not (Test-Path -LiteralPath $saveDir)) { return "no save folder" }
+    if (-not (Test-Path -LiteralPath $saveDir)) { return "no ledger save files" }
     # Top level only (test temp folders live below it and change on every run),
     # plus whatever is inside a lock folder.
     $items = @(Get-ChildItem -LiteralPath $saveDir -Filter "ledger.ndjson*" -Force -ErrorAction Stop)
     $items += @($items | Where-Object PSIsContainer | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Recurse -Force })
-    if ($items.Count -eq 0) { return "no save files" }
+    if ($items.Count -eq 0) { return "no ledger save files" }
     ($items | Sort-Object FullName | ForEach-Object {
         $hash = if ($_.PSIsContainer) { "<dir>" } else { (Get-FileHash -LiteralPath $_.FullName -Algorithm MD5).Hash }
         "$($_.FullName.Substring($saveDir.Length + 1)) $hash"

@@ -11,6 +11,22 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_hud123")
 
+[node name="ControlsHint" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = 22.0
+offset_top = 16.0
+offset_right = 720.0
+offset_bottom = 58.0
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.82, 0.82, 0.78, 0.9)
+text = "WASD Move  ·  Shift Sprint  ·  C / Ctrl Crouch or Slide  ·  Space Jump  ·  Q Memory Sight  ·  E Inspect  ·  F Echo Step"
+autowrap_mode = 2
+
 [node name="InteractPrompt" type="Label" parent="."]
 visible = false
 layout_mode = 1

@@ -14,6 +14,8 @@ const SUITES := [
 	"res://tests/test_isolation.gd",
 	"res://tests/test_district_import.gd",
 	"res://tests/test_scenes.gd",
+	"res://tests/test_memory_echo.gd",
+	"res://tests/test_player_physics.gd",
 ]
 
 
@@ -68,7 +70,7 @@ func _run() -> void:
 				continue
 			mark = engine_log.problems.size()
 			var suite: TestCase = script.new()
-			suite.call(test_name)
+			await suite.call(test_name)
 			suite.cleanup()
 			var problems := suite.failures.duplicate()
 			for i in range(mark, engine_log.problems.size()):
