@@ -231,3 +231,40 @@ func test_reward_unlock_is_independent_of_collection_order_and_rejects_forged_id
 			player.call("on_memory_echo_completed", echo_id)
 		check_eq(player.get("recovered_echoes").size(), 3, "three unique imprints recorded in any order")
 		check_eq(player.get("echo_step_unlocked"), true, "all six collection orders unlock Echo Step")
+
+
+
+func test_third_imprint_reveals_the_personalized_secret_in_the_live_scene() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var original_mouse_mode := Input.mouse_mode
+	var orders := [
+		["echo_south_gate", "echo_memory_exchange", "echo_assessor_hall"],
+		["echo_memory_exchange", "echo_assessor_hall", "echo_south_gate"],
+		["echo_assessor_hall", "echo_south_gate", "echo_memory_exchange"]
+	]
+	for raw_order in orders:
+		var order: Array[String] = []
+		for raw_id in raw_order:
+			order.append(String(raw_id))
+		var player: Node = Player.new()
+		player.name = "Player"
+		var camera := Camera3D.new()
+		camera.name = "Camera3D"
+		player.add_child(camera)
+		track(player)
+		tree.root.add_child(player)
+		var secret: Node = Echo.new()
+		secret.name = "echo_unwritten"
+		secret.call("configure", "echo_unwritten", "The Unwritten", PackedStringArray(["Old one", "Old two", "Old three"]), true, false)
+		track(secret)
+		tree.root.add_child(secret)
+		secret.call("set_echo_sight", true)
+		for echo_id in order:
+			player.call("on_memory_echo_completed", echo_id)
+		check_eq(player.get("echo_step_unlocked"), true, "third canonical imprint unlocks Echo Step")
+		check_eq(secret.get("locked"), false, "third canonical imprint reveals the secret in the live tree")
+		check_eq(secret.get("monitoring"), true, "revealed secret becomes interactable while Memory Sight is active")
+		check_eq(secret.get("fragments"), Player.unwritten_fragments_for_order(order), "live secret receives the first-discovery variant")
+		player.free()
+		secret.free()
+	Input.mouse_mode = original_mouse_mode
