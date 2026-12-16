@@ -8,7 +8,7 @@ extends Area3D
 signal echo_completed(echo_id: String)
 
 const TOTAL_CITY_ECHOES := 3
-const COUNTED_ECHO_IDS := PackedStringArray(["echo_south_gate", "echo_memory_exchange", "echo_assessor_hall"])
+const COUNTED_ECHO_IDS := ["echo_south_gate", "echo_memory_exchange", "echo_assessor_hall"]
 
 var echo_id: String = ""
 var title: String = ""
