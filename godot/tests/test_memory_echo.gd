@@ -39,3 +39,31 @@ func test_echo_completes_once_and_counts_other_completed_echoes() -> void:
 	second.read_fragment()
 	var second_final := second.read_fragment()
 	check_has(second_final, "2/3", "second completed echo counted")
+
+const Player := preload("res://scenes/player.gd")
+
+
+func test_three_unique_echoes_unlock_echo_step_and_duplicates_do_not_count() -> void:
+	var player: CharacterBody3D = track(Player.new())
+	player.on_memory_echo_completed("echo_south_gate")
+	player.on_memory_echo_completed("echo_south_gate")
+	check_eq(player.recovered_echoes.size(), 1, "duplicate echo does not count twice")
+	check_eq(player.echo_step_unlocked, false, "one echo is not enough")
+	player.on_memory_echo_completed("echo_memory_exchange")
+	check_eq(player.echo_step_unlocked, false, "two echoes are not enough")
+	player.on_memory_echo_completed("echo_assessor_hall")
+	check_eq(player.recovered_echoes.size(), 3, "three distinct memories recovered")
+	check_eq(player.echo_step_unlocked, true, "Echo Step unlocked")
+
+
+func test_main_district_creates_three_memory_traces() -> void:
+	var district := Node3D.new()
+	district.set_script(load("res://scenes/district.gd"))
+	track(district)
+	var tree := Engine.get_main_loop() as SceneTree
+	tree.root.add_child(district)
+	var echoes := district.get_tree().get_nodes_in_group("memory_echoes")
+	check_eq(echoes.size(), 3, "district starts with three discoverable echoes")
+	check(district.find_child("echo_south_gate", true, false) != null, "South Gate echo exists")
+	check(district.find_child("echo_memory_exchange", true, false) != null, "Memory Exchange echo exists")
+	check(district.find_child("echo_assessor_hall", true, false) != null, "Assessor Hall echo exists")
