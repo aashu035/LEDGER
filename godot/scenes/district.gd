@@ -1,6 +1,7 @@
 extends Node3D
 
 const MemoryEcho = preload("res://scenes/memory_echo.gd")
+const MemoryWeather = preload("res://scenes/memory_weather.gd")
 
 
 func _ready() -> void:
@@ -11,6 +12,7 @@ func _ready() -> void:
 	if dm:
 		dm.hide()
 	_build_memory_echoes()
+	_build_memory_weather()
 
 
 func _build_memory_echoes() -> void:
@@ -66,3 +68,9 @@ func _create_echo(echo_id: String, title: String, location: Vector3, fragments: 
 	echo.call("configure", echo_id, title, fragments, locked, archive_counted)
 	echo.position = location
 	add_child(echo)
+
+
+func _build_memory_weather() -> void:
+	var weather := MemoryWeather.new()
+	weather.name = "MemoryWeather"
+	add_child(weather)
