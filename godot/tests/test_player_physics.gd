@@ -13,6 +13,31 @@ func test_jump_impulse_reaches_the_requested_ballistic_height() -> void:
 	check(absf(reconstructed_height - height) < 0.0001, "jump impulse reaches configured height")
 
 
+func test_live_vertical_solver_reaches_the_reference_jump_apex_at_120_hz() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var player = Player.new()
+	track(player)
+	tree.root.add_child(player)
+	var previous_mouse_mode := Input.mouse_mode
+	var step := 1.0 / 120.0
+	var height := 0.0
+	var apex := 0.0
+
+	Input.action_press("jump")
+	player.call("_perform_jump")
+	for _frame in 240:
+		player.call("_apply_vertical_physics", step)
+		var current_velocity: Vector3 = player.get("velocity")
+		height += current_velocity.y * step
+		apex = maxf(apex, height)
+		if current_velocity.y <= 0.0:
+			break
+
+	Input.action_release("jump")
+	Input.mouse_mode = previous_mouse_mode
+	check(absf(apex - Player.JUMP_HEIGHT_METERS) < 0.025, "live gravity integration reaches the captured 0.74 m jump height")
+
+
 func test_invalid_jump_height_or_gravity_never_generates_an_impulse() -> void:
 	check_eq(Player.jump_velocity_for_height(0.0, 9.8), 0.0, "zero height produces no jump")
 	check_eq(Player.jump_velocity_for_height(-2.0, 9.8), 0.0, "negative height produces no jump")
