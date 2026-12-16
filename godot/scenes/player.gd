@@ -34,7 +34,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("memory_sight") and not event.is_echo():
+	if event.is_action_pressed("memory_sight") and not (event is InputEventKey and (event as InputEventKey).echo):
 		memory_sight_enabled = not memory_sight_enabled
 		for echo in get_tree().get_nodes_in_group("memory_echoes"):
 			echo.set_echo_sight(memory_sight_enabled)
