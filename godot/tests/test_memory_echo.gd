@@ -64,7 +64,30 @@ func test_main_district_creates_three_memory_traces() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	tree.root.add_child(district)
 	var echoes := tree.get_nodes_in_group("memory_echoes")
-	check_eq(echoes.size(), 3, "district starts with three discoverable echoes")
+	check_eq(echoes.size(), 4, "district has three ordinary traces and one hidden trace")
 	check(district.find_child("echo_south_gate", true, false) != null, "South Gate echo exists")
 	check(district.find_child("echo_memory_exchange", true, false) != null, "Memory Exchange echo exists")
 	check(district.find_child("echo_assessor_hall", true, false) != null, "Assessor Hall echo exists")
+	var secret := district.find_child("echo_unwritten", true, false)
+	check(secret != null, "Unwritten trace exists")
+	check_eq(secret.get("locked"), true, "Unwritten trace starts hidden")
+	check_eq(secret.get("archive_counted"), false, "secret trace does not change the three-echo reward count")
+
+
+
+func test_unwritten_echo_reveals_after_unlock_but_never_inflates_archive_count() -> void:
+	var secret: Node = Echo.new()
+	track(secret)
+	secret.call("configure", "echo_unwritten", "The Unwritten", PackedStringArray(["One", "Two", "Three"]), true, false)
+	var tree := Engine.get_main_loop() as SceneTree
+	tree.root.add_child(secret)
+	secret.call("set_echo_sight", true)
+	check_eq(secret.get("monitoring"), false, "locked echo cannot be approached")
+	secret.call("reveal_secret")
+	check_eq(secret.get("locked"), false, "archive completion reveals the secret")
+	check_eq(secret.get("monitoring"), true, "revealed trace responds to Memory Sight")
+	secret.call("read_fragment")
+	secret.call("read_fragment")
+	var final: String = secret.call("read_fragment")
+	check_has(final, "UNWRITTEN RECORD RECOVERED", "secret completion message")
+	check_eq(secret.call("_completed_echo_count"), 0, "secret echo is outside the three-record archive count")
