@@ -159,3 +159,21 @@ func test_gravity_vector_applies_acceleration_and_caps_fall_speed_along_up_axis(
 	check_eq(next_velocity.z, -2.0, "unaffected axis retains its velocity")
 	var capped := Player.velocity_after_gravity(Vector3(0.0, -40.0, 0.0), Vector3(0.0, -9.8, 0.0), 1.0, up, 48.0)
 	check_eq(capped.y, -48.0, "terminal fall speed is applied along the character up axis")
+
+
+
+func test_live_player_jump_reads_the_physics_world_gravity_vector() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var previous_mouse_mode := Input.mouse_mode
+	var player: Node = Player.new()
+	track(player)
+	tree.root.add_child(player)
+	var world_gravity: Vector3 = player.call("get_gravity")
+	var expected_strength := Player.gravity_magnitude_along_up(world_gravity, Vector3.UP)
+	var live_strength: float = player.call("_gravity_strength_along_up")
+	player.call("_perform_jump")
+	var launched_velocity: Vector3 = player.get("velocity")
+	var expected_launch := Player.jump_velocity_for_height(Player.JUMP_HEIGHT_METERS, expected_strength)
+	check(absf(live_strength - expected_strength) < 0.0001, "controller reads the effective PhysicsBody3D gravity vector")
+	check(absf(launched_velocity.y - expected_launch) < 0.0001, "jump impulse is derived from the effective physics-world gravity")
+	Input.mouse_mode = previous_mouse_mode
