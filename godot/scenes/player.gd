@@ -15,16 +15,22 @@ var echo_step_unlocked: bool = false
 var _dash_time_left: float = 0.0
 var _dash_cooldown_left: float = 0.0
 var _dash_direction: Vector3 = Vector3.ZERO
+@onready var _camera: Camera3D = $Camera3D
+var _default_camera_fov: float = 75.0
 
 
 func _ready() -> void:
 	$Camera3D.make_current()
+	_default_camera_fov = $Camera3D.fov
 	add_to_group("player")
 
 
 func _physics_process(delta: float) -> void:
 	_dash_time_left = maxf(0.0, _dash_time_left - delta)
 	_dash_cooldown_left = maxf(0.0, _dash_cooldown_left - delta)
+	if is_instance_valid(_camera):
+		var target_fov := 85.0 if _dash_time_left > 0.0 else _default_camera_fov
+		_camera.fov = lerpf(_camera.fov, target_fov, clampf(delta * 12.0, 0.0, 1.0))
 
 	if not is_on_floor():
 		velocity.y -= gravity * delta
