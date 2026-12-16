@@ -50,7 +50,9 @@ const BODY_SPRINT_LEAN := deg_to_rad(-3.0)
 const BODY_SLIDE_LEAN := deg_to_rad(-11.0)
 const BODY_STRAFE_LEAN := deg_to_rad(-2.5)
 
-var gravity_strength: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
+## Uses PhysicsBody3D.get_gravity() each physics tick, so Area3D overrides apply.
+func _gravity_strength_along_up() -> float:
+	return gravity_magnitude_along_up(get_gravity(), up_direction)
 var memory_sight_enabled: bool = false
 var recovered_echoes: Dictionary = {}
 var recovered_echo_order: Array[String] = []
@@ -143,7 +145,9 @@ func _update_input_timers(delta: float) -> void:
 
 
 func _perform_jump() -> void:
-	velocity.y = jump_velocity_for_height(JUMP_HEIGHT_METERS, gravity_strength)
+	var up := up_direction.normalized()
+	var launch_speed := jump_velocity_for_height(JUMP_HEIGHT_METERS, _gravity_strength_along_up())
+	velocity += up * launch_speed
 	_jump_buffer_left = 0.0
 	_coyote_time_left = 0.0
 	_jump_cut_applied = false
@@ -154,29 +158,32 @@ func _perform_jump() -> void:
 
 
 func _apply_vertical_physics(delta: float) -> void:
-	if is_on_floor() and velocity.y < 0.0:
-		velocity.y = -0.5
+	var up := up_direction.normalized()
+	var vertical_speed := velocity.dot(up)
+	if is_on_floor() and vertical_speed < 0.0:
+		velocity += up * (-0.5 - vertical_speed)
 
 	var jump_is_held := Input.is_action_pressed("jump") or Input.is_action_pressed("ui_accept")
-	var before_cut := velocity.y
-	velocity.y = jump_release_velocity(
-		velocity.y,
+	vertical_speed = velocity.dot(up)
+	var cut_speed := jump_release_velocity(
+		vertical_speed,
 		jump_is_held,
 		_jump_cut_applied,
 		JUMP_CUT_MULTIPLIER
 	)
-	if before_cut > 0.0 and not jump_is_held and not _jump_cut_applied:
+	if vertical_speed > 0.0 and not jump_is_held and not _jump_cut_applied:
 		_jump_cut_applied = true
+	velocity += up * (cut_speed - vertical_speed)
 
-	# One constant acceleration per physics step. Early release cuts upward
-	# velocity once; it does not replace gravity with an arbitrary multiplier.
-	velocity.y = vertical_velocity_after_gravity(
-		velocity.y,
-		gravity_strength,
+	# Integrate the actual gravity vector each physics tick. This respects
+	# Area3D gravity overrides instead of caching the project default at _ready.
+	velocity = velocity_after_gravity(
+		velocity,
+		get_gravity(),
 		delta,
+		up,
 		TERMINAL_FALL_SPEED
 	)
-
 
 func _apply_horizontal_physics(delta: float) -> void:
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -444,6 +451,23 @@ static func jump_release_velocity(vertical_speed: float, jump_button_held: bool,
 	if vertical_speed > 0.0 and not jump_button_held and not cut_already_applied:
 		return vertical_speed * clampf(cut_multiplier, 0.0, 1.0)
 	return vertical_speed
+
+
+static func gravity_magnitude_along_up(gravity_vector: Vector3, up_direction: Vector3) -> float:
+	if up_direction.is_zero_approx():
+		return 0.0
+	return maxf(0.0, -gravity_vector.dot(up_direction.normalized()))
+
+
+static func velocity_after_gravity(current_velocity: Vector3, gravity_vector: Vector3, delta: float, up_direction: Vector3, terminal_speed: float) -> Vector3:
+	var safe_delta := maxf(0.0, delta)
+	var safe_terminal := maxf(0.0, terminal_speed)
+	var up := up_direction.normalized() if not up_direction.is_zero_approx() else Vector3.UP
+	var next_velocity := current_velocity + gravity_vector * safe_delta
+	var vertical_speed := next_velocity.dot(up)
+	if vertical_speed < -safe_terminal:
+		next_velocity += up * (-safe_terminal - vertical_speed)
+	return next_velocity
 
 
 static func vertical_velocity_after_gravity(vertical_speed: float, gravity_meters_per_second_squared: float, delta: float, terminal_speed: float) -> float:
