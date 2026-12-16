@@ -156,19 +156,23 @@ func read_fragment() -> String:
 	if fragment_index >= fragments.size():
 		completed = true
 		echo_completed.emit(echo_id)
-		get_tree().call_group("player", "on_memory_echo_completed", echo_id)
+		if is_inside_tree():
+			get_tree().call_group("player", "on_memory_echo_completed", echo_id)
 		monitoring = false
 		_ring.visible = false
 		_beam.visible = false
-		fragment += "\n\n[ECHO RECOVERED — %d/%d]" % [_completed_echo_count(), TOTAL_CITY_ECHOES]
-		if _completed_echo_count() >= TOTAL_CITY_ECHOES:
-			fragment += "\n\nARCHIVE SYNCHRONIZED: The city is not forgetting. Someone is editing what it remembers."
+		if echo_id == "echo_unwritten":
+			fragment += "\n\n[UNWRITTEN RECORD RECOVERED]"
+		else:
+			fragment += "\n\n[ECHO RECOVERED — %d/%d]" % [_completed_echo_count(), TOTAL_CITY_ECHOES]
+			if _completed_echo_count() >= TOTAL_CITY_ECHOES:
+				fragment += "\n\nARCHIVE SYNCHRONIZED: The city is not forgetting. Someone is editing what it remembers."
 	return fragment
 
 
 func _completed_echo_count() -> int:
 	if not is_inside_tree():
-		return 1 if completed else 0
+		return 1 if completed and archive_counted else 0
 	var count := 0
 	for echo in get_tree().get_nodes_in_group("memory_echoes"):
 		if echo.get("completed") == true and echo.get("archive_counted") == true:
