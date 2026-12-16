@@ -85,7 +85,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("memory_sight") and not (event is InputEventKey and (event as InputEventKey).echo):
 		memory_sight_enabled = not memory_sight_enabled
 		for echo in get_tree().get_nodes_in_group("memory_echoes"):
-			echo.set_echo_sight(memory_sight_enabled)
+			echo.call("set_echo_sight", memory_sight_enabled)
 		var hud := get_tree().root.find_child("HUD", true, false) as Control
 		if is_instance_valid(hud):
 			if memory_sight_enabled:
