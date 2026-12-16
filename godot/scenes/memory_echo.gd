@@ -5,6 +5,8 @@ extends Area3D
 ## Echoes are environmental testimony, not new Ledger events. They never write
 ## to the save or create a second source of truth for an NPC.
 
+signal echo_completed(echo_id: String)
+
 const TOTAL_CITY_ECHOES := 3
 
 var echo_id: String = ""
@@ -136,6 +138,8 @@ func read_fragment() -> String:
 	fragment_index += 1
 	if fragment_index >= fragments.size():
 		completed = true
+		echo_completed.emit(echo_id)
+		get_tree().call_group("player", "on_memory_echo_completed", echo_id)
 		monitoring = false
 		_ring.visible = false
 		_beam.visible = false
