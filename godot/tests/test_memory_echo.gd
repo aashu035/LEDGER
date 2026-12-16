@@ -119,3 +119,24 @@ func test_unwritten_record_does_not_award_a_fourth_archive_imprint() -> void:
 	check_eq(secret.call("_completed_echo_count"), 0, "secret remains outside the archive count")
 	tree.root.remove_child(spy)
 	tree.root.remove_child(secret)
+
+
+func test_unwritten_record_changes_with_the_first_discovery() -> void:
+	var gate_order: Array[String] = ["echo_south_gate", "echo_assessor_hall", "echo_memory_exchange"]
+	var exchange_order: Array[String] = ["echo_memory_exchange", "echo_south_gate", "echo_assessor_hall"]
+	var hall_order: Array[String] = ["echo_assessor_hall", "echo_memory_exchange", "echo_south_gate"]
+	var gate_lines := Player.unwritten_fragments_for_order(gate_order)
+	var exchange_lines := Player.unwritten_fragments_for_order(exchange_order)
+	var hall_lines := Player.unwritten_fragments_for_order(hall_order)
+	check_has("\\n".join(gate_lines), "first gate did not keep people out", "gate-first revelation")
+	check_has("\\n".join(exchange_lines), "first auction had no buyers", "exchange-first revelation")
+	check_has("\\n".join(hall_lines), "seal is stamped from the inside", "Hall-first revelation")
+	check(gate_lines != exchange_lines, "gate and exchange orders produce different testimony")
+	check(exchange_lines != hall_lines, "exchange and Hall orders produce different testimony")
+
+
+func test_unwritten_record_has_a_safe_fallback_for_an_empty_order() -> void:
+	var empty_order: Array[String] = []
+	var lines := Player.unwritten_fragments_for_order(empty_order)
+	check_eq(lines.size(), 3, "fallback still returns a complete three-fragment record")
+	check_has("\\n".join(lines), "not meant to find me", "fallback text is valid")
