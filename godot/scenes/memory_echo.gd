@@ -53,6 +53,7 @@ func configure(p_echo_id: String, p_title: String, p_fragments: PackedStringArra
 	_ring.name = "ResonanceRing"
 	_ring.mesh = ring_mesh
 	_ring.position.y = 0.08
+	_ring.rotation.x = deg_to_rad(90)
 	_ring.material_override = _memory_material(Color(0.92, 0.62, 0.19, 1.0), true)
 	_ring.visible = false
 	add_child(_ring)
