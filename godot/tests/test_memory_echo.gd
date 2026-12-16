@@ -26,8 +26,8 @@ func test_echo_requires_sight_and_returns_fragments_in_order() -> void:
 
 
 func test_echo_completes_once_and_counts_other_completed_echoes() -> void:
-	var first := make_echo("first_echo")
-	var second := make_echo("second_echo")
+	var first := make_echo("echo_south_gate")
+	var second := make_echo("echo_memory_exchange")
 	first.call("set_echo_sight", true)
 	second.call("set_echo_sight", true)
 	first.call("read_fragment")
