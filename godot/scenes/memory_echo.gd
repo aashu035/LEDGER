@@ -114,7 +114,7 @@ func _on_body_exited(body: Node3D) -> void:
 func _input(event: InputEvent) -> void:
 	if completed or not sight_enabled or not player_in_range:
 		return
-	if event.is_action_pressed("interact") and not event.is_echo():
+	if event.is_action_pressed("interact") and not (event is InputEventKey and (event as InputEventKey).echo):
 		var fragment := read_fragment()
 		if fragment.is_empty():
 			return
@@ -124,7 +124,7 @@ func _input(event: InputEvent) -> void:
 			if completed:
 				_hud.hide_prompt()
 			else:
-				_hud.show_prompt("E — Continue echo (%d/%d)" % [fragment_index + 1, fragments.size()])
+				_hud.show_prompt("E — Continue echo (%d/%d)" % [fragment_index, fragments.size()])
 
 
 ## Public and deterministic so the fragment sequence can be tested without a
