@@ -28,8 +28,8 @@ The player remains a `CharacterBody3D`, rather than becoming a free `RigidBody3D
 
 - Gravity comes from the project physics setting (metres per second squared).
 - Jump velocity is calculated from the requested jump height using `v = sqrt(2gh)`.
-- Held, released and falling jump phases use different gravity multipliers.
-- Ground acceleration, ground braking, air control and air drag are separate.
+- Gravity stays constant. A short-hop is produced by cutting upward velocity once when jump is released, not by changing gravity.
+- Ground acceleration, ground braking, air control and air drag are separate. Slide entry preserves the current horizontal speed and friction only removes speed.
 - Jump buffering and coyote time make input tolerant without changing the ballistic arc.
 - Crouch changes the capsule height and eye height. A ceiling-clearance test prevents standing up into geometry.
 - Sprint + crouch initiates a momentum-preserving slide; slide friction reduces speed over time.
@@ -62,3 +62,31 @@ The CMU subject indexes identify the trials and their action labels: [Subject 2]
 I also downloaded the [KinemIQ CC0 GLB pack](https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0) for rig/clip compatibility review. It contains a 66-bone humanoid mannequin and separate GLB clips for walk, jog, sprint, jump take-off, air, landing, crouched walk, dodge roll and getting up. Its README declares CC0 1.0. The clip set is suitable as a retargeting/test source.
 
 **Important integration limit:** godot/scenes/player.tscn currently uses a capsule mesh and capsule collision shape. It has no Skeleton3D, skinned Imara mesh or AnimationTree. The new controller can make the physical body/camera respond, but it cannot yet play a real humanoid walk/run/jump/roll animation. Do not replace Imara with the generic mannequin as final art. Retarget the CC0 clips only to an approved Imara rig, or keep the mannequin in a separate test scene.
+
+
+## Root-motion measurements used for the controller calibration
+
+CMU documents that its ASF/AMC root positions are captured at 120 Hz and that raw length values must be multiplied by `(1.0 / 0.45) * 2.54 / 100 = 0.056444` to convert to metres. I downloaded the corresponding ASF/AMC motion data, converted each root-position sample to metres, and measured displacement between consecutive frames.
+
+| Reference motion | Measured from root track | Controller setting informed by it |
+|---|---:|---:|
+| Subject 2, Trial 2 — walk | About 1.63 m/s average | Walk speed: 1.65 m/s |
+| Subject 2, Trial 3 — run/jog | About 2.59 m/s average | The walk-to-run sample below informs the 4.55 m/s upper speed; this jog sample is the intermediate running pace. |
+| Subject 127, Trial 4 — walk to run | Half-second mean speed rises from near 0 to 4.55 m/s over about 3.7 s | Ground acceleration is deliberately reduced to 3.5 m/s² rather than snapping to top speed. |
+| Subject 127, Trial 5 — run to quick stop | About 4.52 m/s at the start, then roughly 0.6 m/s by 1.5 s | Ground braking is 3.0 m/s², retaining momentum through the stop. |
+| Subject 2, Trial 4 — jump/balance | About 0.74 m vertical root displacement | Jump target height: 0.74 m. |
+
+These are measurements from the captured subjects, not universal human limits. The selected game speeds are rounded control targets, not claims that every real person moves at these exact values. The 4.55 m/s upper speed is the observed walk-to-run sample's endpoint, while the jog sample gives the intermediate running pace.
+
+### Resulting movement model
+
+- Walk 1.65 m/s; crouch 1.05 m/s; sprint 4.55 m/s.
+- Ground acceleration 3.5 m/s²; braking 3.0 m/s²; air acceleration 1.5 m/s²; air drag 0.25 m/s².
+- Jump rise target 0.74 m. Launch velocity is calculated as `sqrt(2 * g * h)`; gravity remains the project gravity value each physics step.
+- Releasing jump early applies one velocity cut. It does not switch to a fake stronger-gravity phase.
+- Slide starts at the speed the player actually has. It cannot grant a free boost at slide entry.
+- Echo Step remains a deliberately supernatural burst, separate from ordinary human locomotion.
+
+The CharacterBody3D is still code-driven. Godot does not apply gravity or friction to a CharacterBody3D automatically; this controller integrates acceleration and then calls `move_and_slide()` for floor, wall and slope collision. Rigid props can receive impulses from the player. This is the standard controllable-player trade-off, not a full ragdoll simulation. See the [Godot 4.7 CharacterBody guide](https://docs.godotengine.org/en/4.7/tutorials/physics/using_character_body_2d.html) and [CharacterBody3D class reference](https://docs.godotengine.org/en/4.7/classes/class_characterbody3d.html).
+
+CMU measurement references: [ASF/AMC unit conversion and 120 Hz capture FAQ](https://mocap.cs.cmu.edu/faqs.php), [Subject 2 index](https://mocap.cs.cmu.edu/search.php?subjectnumber=2), and [Subject 127 index](https://mocap.cs.cmu.edu/search.php?subjectnumber=127). CMU allows use in research and commercial products, but not resale of the motion data itself. The downloaded source clips are for research only and are not runtime game assets.
