@@ -50,9 +50,21 @@ const BODY_SPRINT_LEAN := deg_to_rad(-3.0)
 const BODY_SLIDE_LEAN := deg_to_rad(-11.0)
 const BODY_STRAFE_LEAN := deg_to_rad(-2.5)
 
-## Uses PhysicsBody3D.get_gravity() each physics tick, so Area3D overrides apply.
+## Uses the live physics-space gravity when registered in a World3D. A
+## detached/headless character has no physics space yet, so it falls back to
+## the project's configured world gravity instead of silently becoming zero-G.
+func _effective_gravity_vector() -> Vector3:
+	if get_world_3d() == null:
+		var fallback_direction: Vector3 = ProjectSettings.get_setting(
+			"physics/3d/default_gravity_vector", Vector3.DOWN
+		)
+		var fallback_strength := float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+		return fallback_direction.normalized() * fallback_strength
+	return get_gravity()
+
+
 func _gravity_strength_along_up() -> float:
-	return gravity_magnitude_along_up(get_gravity(), up_direction)
+	return gravity_magnitude_along_up(_effective_gravity_vector(), up_direction)
 var memory_sight_enabled: bool = false
 var recovered_echoes: Dictionary = {}
 var recovered_echo_order: Array[String] = []
@@ -179,7 +191,7 @@ func _apply_vertical_physics(delta: float) -> void:
 	# Area3D gravity overrides instead of caching the project default at _ready.
 	velocity = velocity_after_gravity(
 		velocity,
-		get_gravity(),
+		_effective_gravity_vector(),
 		delta,
 		up,
 		TERMINAL_FALL_SPEED
