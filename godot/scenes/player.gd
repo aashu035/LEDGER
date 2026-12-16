@@ -46,6 +46,9 @@ const VALID_ECHO_IDS := [
 
 const MOUSE_SENSITIVITY := 0.0022
 const LOOK_LIMIT := deg_to_rad(85.0)
+const BODY_SPRINT_LEAN := deg_to_rad(-3.0)
+const BODY_SLIDE_LEAN := deg_to_rad(-11.0)
+const BODY_STRAFE_LEAN := deg_to_rad(-2.5)
 
 var gravity_strength: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 var memory_sight_enabled: bool = false
@@ -76,6 +79,7 @@ var _default_camera_fov: float = 75.0
 
 @onready var _camera: Camera3D = get_node_or_null("Camera3D") as Camera3D
 @onready var _collision_shape: CollisionShape3D = get_node_or_null("Collision") as CollisionShape3D
+@onready var _body_mesh: MeshInstance3D = get_node_or_null("Mesh") as MeshInstance3D
 
 
 func _ready() -> void:
@@ -248,6 +252,11 @@ func _set_crouched(enabled: bool) -> void:
 			_collision_shape.position.y = capsule.height * 0.5
 	if is_instance_valid(_camera):
 		_camera_base_position.y = CROUCH_CAMERA_HEIGHT if enabled else STAND_CAMERA_HEIGHT
+	if is_instance_valid(_body_mesh):
+		var capsule_mesh := _body_mesh.mesh as CapsuleMesh
+		if capsule_mesh != null:
+			capsule_mesh.height = CROUCH_CAPSULE_HEIGHT if enabled else STAND_CAPSULE_HEIGHT
+		_body_mesh.position.y = CROUCH_CAPSULE_HEIGHT * 0.5 if enabled else STAND_CAPSULE_HEIGHT * 0.5
 
 
 func _try_stand() -> bool:
@@ -378,6 +387,20 @@ func _update_camera_motion(delta: float) -> void:
 		target_fov = 85.0
 	_camera.fov = lerpf(_camera.fov, target_fov, 1.0 - exp(-10.0 * delta))
 
+	_update_visual_body(delta, horizontal_speed)
+
+
+func _update_visual_body(delta: float, horizontal_speed: float) -> void:
+	if not is_instance_valid(_body_mesh):
+		return
+	var is_sprinting := Input.is_action_pressed("sprint") and horizontal_speed > WALK_SPEED
+	var target_pitch := body_pitch_for_state(_is_sliding, is_sprinting)
+	var strafe_input := Input.get_axis("move_left", "move_right")
+	var target_roll := body_roll_for_strafe(strafe_input)
+	var blend := 1.0 - exp(-8.0 * delta)
+	_body_mesh.rotation.x = lerpf(_body_mesh.rotation.x, target_pitch, blend)
+	_body_mesh.rotation.z = lerpf(_body_mesh.rotation.z, target_roll, blend)
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
@@ -434,6 +457,18 @@ static func slide_entry_speed(current_speed: float, trigger_speed: float) -> flo
 	if current_speed < maxf(0.0, trigger_speed):
 		return 0.0
 	return maxf(0.0, current_speed)
+
+
+static func body_pitch_for_state(is_sliding: bool, is_sprinting: bool) -> float:
+	if is_sliding:
+		return BODY_SLIDE_LEAN
+	if is_sprinting:
+		return BODY_SPRINT_LEAN
+	return 0.0
+
+
+static func body_roll_for_strafe(strafe_input: float) -> float:
+	return BODY_STRAFE_LEAN * clampf(strafe_input, -1.0, 1.0)
 
 
 static func horizontal_velocity_step(current_velocity: Vector3, desired_velocity: Vector3, acceleration: float, delta: float) -> Vector3:
