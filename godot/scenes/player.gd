@@ -202,10 +202,10 @@ func _apply_horizontal_physics(delta: float) -> void:
 	var desired_horizontal := desired_move_velocity(input_vector, global_basis, target_speed)
 	var horizontal_rate := GROUND_ACCELERATION
 	if is_on_floor():
-		if move_direction.is_zero_approx():
+		if input_vector.is_zero_approx():
 			horizontal_rate = GROUND_BRAKING
 	else:
-		horizontal_rate = AIR_ACCELERATION if not move_direction.is_zero_approx() else AIR_DRAG
+		horizontal_rate = AIR_ACCELERATION if not input_vector.is_zero_approx() else AIR_DRAG
 
 	var next_horizontal := horizontal_velocity_step(velocity, desired_horizontal, horizontal_rate, delta)
 	velocity.x = next_horizontal.x
