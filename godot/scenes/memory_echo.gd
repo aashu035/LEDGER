@@ -171,10 +171,13 @@ func _input(event: InputEvent) -> void:
 			if completed:
 				_refresh_focus_prompt()
 				var player := get_tree().root.find_child("Player", true, false)
-				if player != null and player.get("echo_step_unlocked") == true:
+				if player != null and (player.get("echo_step_unlocked") == true or int(player.get("weather_dash_charges")) > 0):
 					var active := _nearest_active_echo(player as Node3D) if player is Node3D else null
 					if active == null:
-						_hud.show_prompt("ECHO STEP UNLOCKED — Press F")
+						if int(player.get("weather_dash_charges")) > 0:
+							_hud.show_prompt("TEMPORAL CHARGE READY — Press F")
+						else:
+							_hud.show_prompt("ECHO STEP UNLOCKED — Press F")
 			else:
 				_hud.show_prompt("E — Continue echo (%d/%d)" % [fragment_index, fragments.size()])
 
