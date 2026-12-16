@@ -125,6 +125,13 @@ func reveal_secret() -> void:
 		_light.light_energy = 1.0
 
 
+func set_fragments(p_fragments: PackedStringArray) -> void:
+	if echo_id != "echo_unwritten" or completed or p_fragments.is_empty():
+		return
+	fragments = p_fragments.duplicate()
+	fragment_index = 0
+
+
 func _process(delta: float) -> void:
 	if not sight_enabled or completed or locked:
 		return
