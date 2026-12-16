@@ -23,6 +23,7 @@ jobs:
         with:
           version: "4.7.2"
           use-dotnet: false
+          cache: false
 
       - name: Run protected headless test suite
         shell: pwsh
