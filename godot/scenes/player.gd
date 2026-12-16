@@ -3,9 +3,18 @@ extends CharacterBody3D
 const SPEED := 5.0
 const SPRINT_SPEED := 8.5
 const JUMP_VELOCITY := 4.5
+const DASH_SPEED := 15.0
+const DASH_DURATION := 0.18
+const DASH_COOLDOWN := 1.25
+const ECHO_REWARD_GOAL := 3
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var memory_sight_enabled: bool = false
+var recovered_echoes: Dictionary = {}
+var echo_step_unlocked: bool = false
+var _dash_time_left: float = 0.0
+var _dash_cooldown_left: float = 0.0
+var _dash_direction: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
@@ -14,23 +23,60 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_dash_time_left = maxf(0.0, _dash_time_left - delta)
+	_dash_cooldown_left = maxf(0.0, _dash_cooldown_left - delta)
+
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 
 	if Input.is_action_just_pressed("ui_accept") and is_on_floor():
 		velocity.y = JUMP_VELOCITY
 
+	if echo_step_unlocked and Input.is_action_just_pressed("echo_step") and _dash_cooldown_left <= 0.0:
+		_start_echo_step()
+
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-	var move_speed := SPRINT_SPEED if Input.is_action_pressed("sprint") else SPEED
-	if direction:
-		velocity.x = direction.x * move_speed
-		velocity.z = direction.z * move_speed
+	if _dash_time_left > 0.0:
+		velocity.x = _dash_direction.x * DASH_SPEED
+		velocity.z = _dash_direction.z * DASH_SPEED
 	else:
-		velocity.x = move_toward(velocity.x, 0, move_speed)
-		velocity.z = move_toward(velocity.z, 0, move_speed)
+		var move_speed := SPRINT_SPEED if Input.is_action_pressed("sprint") else SPEED
+		if direction:
+			velocity.x = direction.x * move_speed
+			velocity.z = direction.z * move_speed
+		else:
+			velocity.x = move_toward(velocity.x, 0, move_speed)
+			velocity.z = move_toward(velocity.z, 0, move_speed)
 
 	move_and_slide()
+
+
+func _start_echo_step() -> void:
+	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	if direction.is_zero_approx():
+		direction = -transform.basis.z
+	_dash_direction = direction.normalized()
+	_dash_time_left = DASH_DURATION
+	_dash_cooldown_left = DASH_COOLDOWN
+	var hud := get_tree().root.find_child("HUD", true, false) as Control
+	if is_instance_valid(hud):
+		hud.show_prompt("ECHO STEP")
+
+
+func on_memory_echo_completed(echo_id: String) -> void:
+	if recovered_echoes.has(echo_id):
+		return
+	recovered_echoes[echo_id] = true
+	var hud := get_tree().root.find_child("HUD", true, false) as Control
+	if recovered_echoes.size() >= ECHO_REWARD_GOAL:
+		echo_step_unlocked = true
+		if is_instance_valid(hud):
+			hud.show_prompt("THREE ECHOES RECONSTRUCTED — ECHO STEP UNLOCKED (F)")
+	else:
+		if is_instance_valid(hud):
+			hud.show_prompt("MEMORY IMPRINT %d/%d RECOVERED" % [recovered_echoes.size(), ECHO_REWARD_GOAL])
 
 
 func _unhandled_input(event: InputEvent) -> void:
