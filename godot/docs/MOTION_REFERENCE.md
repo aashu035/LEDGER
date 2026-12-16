@@ -37,3 +37,28 @@ The player remains a `CharacterBody3D`, rather than becoming a free `RigidBody3D
 - Collision response gives rigid props a small central impulse; Echo Step remains a short, collision-respecting burst.
 
 The helper functions that define these rules are covered by `tests/test_player_physics.gd`. The controller's runtime still needs a full interactive playtest in the Godot editor to tune feel against the actual scene.
+
+
+## Additional downloaded reference clips reviewed
+
+These CMU samples were downloaded and inspected as frame sequences during the controller review. They are source footage only; none is a runtime game asset.
+
+| Sample | Motion recorded | What the frames show |
+|---|---|---|
+| [Subject 2, Trial 2 — walk](https://mocap.cs.cmu.edu/subjects/02/02_02.mpg) | Walking | Alternating support and swing legs, opposite arm swing, modest vertical motion. |
+| [Subject 2, Trial 3 — run/jog](https://mocap.cs.cmu.edu/subjects/02/02_03.mpg) | Run/jog | More forward pitch and stronger arm drive than walking; stride has a flight phase. |
+| [Subject 2, Trial 4 — jump/balance](https://mocap.cs.cmu.edu/subjects/02/02_04.mpg) | Vertical jump and balance recovery | Load through hip/knee flexion, take-off, air phase, then balance recovery. |
+| [Subject 16, Trial 5 — forward jump](https://mocap.cs.cmu.edu/subjects/16/16_05.mpg) | Forward jump | The trajectory carries forward; landing needs a bent-knee absorption rather than a vertical snap. |
+| [Subject 16, Trial 8 — run/jog, sudden stop](https://mocap.cs.cmu.edu/subjects/16/16_08.mpg) | Sudden stop | Strides shorten and the torso counter-leans as momentum is absorbed. Horizontal velocity must decay over time. |
+| [Subject 127, Trial 23 — run/dive/roll/run](https://mocap.cs.cmu.edu/subjects/127/127_23.avi) | Dive, shoulder roll, recovery | Lower the centre of mass, tuck through the roll, plant and recover before accelerating again. |
+| [Subject 127, Trial 29 — run/duck underneath](https://mocap.cs.cmu.edu/subjects/127/127_29.avi) | Duck-under | The torso drops and folds while the run continues; this is not just a camera-height change. |
+| [Subject 127, Trial 13 — run side-step](https://mocap.cs.cmu.edu/subjects/127/127_13.avi) | Side-step | A lateral push and weight transfer; avoid instant 90-degree velocity changes. |
+| [Subject 139, Trial 16 — get up from ground](https://mocap.cs.cmu.edu/subjects/139/139_16.avi) | Ground recovery | Support through an arm and leg, raise the hips, then bring the torso upright. |
+
+The CMU subject indexes identify the trials and their action labels: [Subject 2](https://mocap.cs.cmu.edu/search.php?subjectnumber=2), [Subject 16](https://mocap.cs.cmu.edu/search.php?subjectnumber=16), [Subject 127](https://mocap.cs.cmu.edu/search.php?subjectnumber=127), and [Subject 139](https://mocap.cs.cmu.edu/search.php?subjectnumber=139).
+
+## Humanoid animation library inspected
+
+I also downloaded the [KinemIQ CC0 GLB pack](https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0) for rig/clip compatibility review. It contains a 66-bone humanoid mannequin and separate GLB clips for walk, jog, sprint, jump take-off, air, landing, crouched walk, dodge roll and getting up. Its README declares CC0 1.0. The clip set is suitable as a retargeting/test source.
+
+**Important integration limit:** godot/scenes/player.tscn currently uses a capsule mesh and capsule collision shape. It has no Skeleton3D, skinned Imara mesh or AnimationTree. The new controller can make the physical body/camera respond, but it cannot yet play a real humanoid walk/run/jump/roll animation. Do not replace Imara with the generic mannequin as final art. Retarget the CC0 clips only to an approved Imara rig, or keep the mannequin in a separate test scene.
