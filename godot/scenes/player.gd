@@ -7,6 +7,7 @@ const DASH_SPEED := 15.0
 const DASH_DURATION := 0.18
 const DASH_COOLDOWN := 1.25
 const ECHO_REWARD_GOAL := 3
+const VALID_ECHO_IDS := PackedStringArray(["echo_south_gate", "echo_memory_exchange", "echo_assessor_hall"])
 const MOUSE_SENSITIVITY := 0.0022
 const LOOK_LIMIT := deg_to_rad(85.0)
 
@@ -75,6 +76,8 @@ func _start_echo_step() -> void:
 
 
 func on_memory_echo_completed(echo_id: String) -> void:
+	if not VALID_ECHO_IDS.has(echo_id):
+		return
 	if recovered_echoes.has(echo_id):
 		return
 	recovered_echoes[echo_id] = true
