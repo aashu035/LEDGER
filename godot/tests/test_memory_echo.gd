@@ -140,3 +140,94 @@ func test_unwritten_record_has_a_safe_fallback_for_an_empty_order() -> void:
 	var lines := Player.unwritten_fragments_for_order(empty_order)
 	check_eq(lines.size(), 3, "fallback still returns a complete three-fragment record")
 	check_has("\\n".join(lines), "not meant to find me", "fallback text is valid")
+
+
+func test_locked_echo_rejects_direct_reads_even_after_memory_sight() -> void:
+	var secret: Node = Echo.new()
+	track(secret)
+	secret.call("configure", "echo_unwritten", "The Unwritten", PackedStringArray(["One", "Two", "Three"]), true, false)
+	var tree := Engine.get_main_loop() as SceneTree
+	tree.root.add_child(secret)
+	secret.call("set_echo_sight", true)
+	check_eq(secret.call("read_fragment"), "", "locked trace cannot be read through the public API")
+	check_eq(secret.get("fragment_index"), 0, "locked attempt does not consume a fragment")
+	check_eq(secret.get("completed"), false, "locked attempt cannot complete the trace")
+
+
+func test_overlapping_echoes_route_focus_to_the_nearest_valid_trace() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var player := Node3D.new()
+	player.name = "Player"
+	track(player)
+	tree.root.add_child(player)
+	var far_echo := make_echo("far_echo")
+	var near_echo := make_echo("near_echo")
+	far_echo.position = Vector3(2.0, 0.0, 0.0)
+	near_echo.position = Vector3(1.0, 0.0, 0.0)
+	far_echo.call("set_echo_sight", true)
+	near_echo.call("set_echo_sight", true)
+	far_echo.set("player_in_range", true)
+	near_echo.set("player_in_range", true)
+	check_eq(far_echo.call("_is_nearest_active_echo"), false, "far trace does not steal interaction")
+	check_eq(near_echo.call("_is_nearest_active_echo"), true, "nearest trace owns interaction")
+	near_echo.set("completed", true)
+	check_eq(far_echo.call("_is_nearest_active_echo"), true, "completed nearest trace releases focus")
+	near_echo.set("completed", false)
+	near_echo.set("locked", true)
+	check_eq(far_echo.call("_is_nearest_active_echo"), true, "locked nearest trace releases focus")
+
+
+func test_fragment_playback_is_independent_when_two_echoes_are_interleaved() -> void:
+	var first := make_echo("first_interleaved")
+	var second := make_echo("second_interleaved")
+	first.call("set_echo_sight", true)
+	second.call("set_echo_sight", true)
+	check_eq(first.call("read_fragment"), "First fragment", "first trace starts")
+	check_eq(second.call("read_fragment"), "First fragment", "second trace starts independently")
+	check_eq(first.call("read_fragment"), "Second fragment", "first trace resumes at fragment two")
+	check_eq(second.call("read_fragment"), "Second fragment", "second trace resumes at fragment two")
+	check_has(first.call("read_fragment"), "ECHO RECOVERED", "first trace completes independently")
+	check_has(second.call("read_fragment"), "ECHO RECOVERED", "second trace completes independently")
+
+
+func test_duplicate_echo_instances_do_not_inflate_unique_archive_count() -> void:
+	var first: Node = Echo.new()
+	var second: Node = Echo.new()
+	track(first)
+	track(second)
+	var tree := Engine.get_main_loop() as SceneTree
+	tree.root.add_child(first)
+	tree.root.add_child(second)
+	first.call("configure", "echo_south_gate", "First copy", PackedStringArray(["One"]), false, true)
+	second.call("configure", "echo_south_gate", "Duplicate copy", PackedStringArray(["One"]), false, true)
+	first.call("set_echo_sight", true)
+	second.call("set_echo_sight", true)
+	first.call("read_fragment")
+	second.call("read_fragment")
+	check_eq(first.call("_completed_echo_count"), 1, "two copies of one id count once")
+	check_eq(second.call("_completed_echo_count"), 1, "duplicate cannot change archive total")
+
+
+func test_reward_unlock_is_independent_of_collection_order_and_rejects_forged_ids() -> void:
+	var forged: Node = Player.new()
+	track(forged)
+	for fake_id in ["", "fake_echo", "echo_unwritten", "../echo_south_gate", "ECHO_SOUTH_GATE"]:
+		forged.call("on_memory_echo_completed", fake_id)
+	check_eq(forged.get("recovered_echoes").size(), 0, "unknown and malformed ids award nothing")
+	check_eq(forged.get("echo_step_unlocked"), false, "forged ids cannot unlock Echo Step")
+
+	var orders := [
+		["echo_south_gate", "echo_memory_exchange", "echo_assessor_hall"],
+		["echo_south_gate", "echo_assessor_hall", "echo_memory_exchange"],
+		["echo_memory_exchange", "echo_south_gate", "echo_assessor_hall"],
+		["echo_memory_exchange", "echo_assessor_hall", "echo_south_gate"],
+		["echo_assessor_hall", "echo_south_gate", "echo_memory_exchange"],
+		["echo_assessor_hall", "echo_memory_exchange", "echo_south_gate"]
+	]
+	for order in orders:
+		var player: Node = Player.new()
+		track(player)
+		for echo_id in order:
+			player.call("on_memory_echo_completed", echo_id)
+		check_eq(player.get("recovered_echoes").size(), 3, "three unique imprints recorded in any order")
+		check_eq(player.get("echo_step_unlocked"), true, "all six collection orders unlock Echo Step")
