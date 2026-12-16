@@ -25,6 +25,9 @@ func test_live_vertical_solver_reaches_the_reference_jump_apex_at_120_hz() -> vo
 
 	Input.action_press("jump")
 	player.call("_perform_jump")
+	var launch_velocity: Vector3 = player.get("velocity")
+	var gravity_vector: Vector3 = player.call("get_gravity")
+	var jump_held := Input.is_action_pressed("jump")
 	for _frame in 240:
 		player.call("_apply_vertical_physics", step)
 		var current_velocity: Vector3 = player.get("velocity")
@@ -35,7 +38,10 @@ func test_live_vertical_solver_reaches_the_reference_jump_apex_at_120_hz() -> vo
 
 	Input.action_release("jump")
 	Input.mouse_mode = previous_mouse_mode
-	check(absf(apex - Player.JUMP_HEIGHT_METERS) < 0.025, "live gravity integration reaches the captured 0.74 m jump height")
+	check(jump_held, "synthetic jump input remains held during the ballistic test")
+	check(launch_velocity.y > 0.0, "jump action creates an upward launch impulse")
+	check(absf(apex - Player.JUMP_HEIGHT_METERS) < 0.025,
+		"live gravity apex %.4f m, launch %.4f m/s, gravity %s, held=%s" % [apex, launch_velocity.y, gravity_vector, jump_held])
 
 
 func test_invalid_jump_height_or_gravity_never_generates_an_impulse() -> void:
