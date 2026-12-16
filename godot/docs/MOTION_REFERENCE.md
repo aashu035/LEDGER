@@ -26,8 +26,8 @@ Reference: https://www.gdquest.com/library/character_movement_3d_platformer/
 
 The player remains a `CharacterBody3D`, rather than becoming a free `RigidBody3D`. This is deliberate for an input-driven first-person action character: Godot's `CharacterBody3D` supplies grounded wall/floor/slope collision handling, while the controller computes physically scaled velocity. Rigid-body props receive impulses when the player collides with them.
 
-- Gravity comes from the project physics setting (metres per second squared).
-- Jump velocity is calculated from the requested jump height using `v = sqrt(2gh)`.
+- Gravity is read from `PhysicsBody3D.get_gravity()` every physics tick. This includes the world gravity and active `Area3D` gravity overrides, so jump launch speed is recalculated from the local gravity vector while preserving the same target rise.
+- Jump velocity is calculated from the requested jump height using `v = sqrt(2gh)`. The controller projects the active gravity vector onto its up axis; area overrides change the launch impulse without changing the target jump height. Gravity is integrated as a vector and terminal fall speed is clamped along the up axis.
 - Gravity stays constant. A short-hop is produced by cutting upward velocity once when jump is released, not by changing gravity.
 - Ground acceleration, ground braking, air control and air drag are separate. Slide entry preserves the current horizontal speed and friction only removes speed.
 - Jump buffering and coyote time make input tolerant without changing the ballistic arc.
