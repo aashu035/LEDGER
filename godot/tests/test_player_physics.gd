@@ -6,7 +6,7 @@ const Player := preload("res://scenes/player.gd")
 
 
 func test_jump_impulse_reaches_the_requested_ballistic_height() -> void:
-	var height := 1.35
+	var height := Player.JUMP_HEIGHT_METERS
 	var gravity := 9.8
 	var jump_speed := Player.jump_velocity_for_height(height, gravity)
 	var reconstructed_height := jump_speed * jump_speed / (2.0 * gravity)
@@ -19,31 +19,45 @@ func test_invalid_jump_height_or_gravity_never_generates_an_impulse() -> void:
 	check_eq(Player.jump_velocity_for_height(1.0, 0.0), 0.0, "zero gravity produces no impulse")
 
 
-func test_gravity_changes_for_rising_falling_and_released_jump_phases() -> void:
-	var held := Player.gravity_multiplier_for_motion(3.0, true, true)
-	var held_after_boost := Player.gravity_multiplier_for_motion(3.0, true, false)
-	var released := Player.gravity_multiplier_for_motion(3.0, false, false)
-	var falling := Player.gravity_multiplier_for_motion(-3.0, true, true)
-	check(held < 1.0, "held jump softens gravity during the jump extension window")
-	check_eq(held_after_boost, 1.0, "continuing to hold after the extension window restores normal gravity")
-	check(released > held_after_boost, "releasing jump early shortens the rise")
-	check(falling > 1.0, "falling gravity is stronger than default")
-	check_eq(Player.gravity_multiplier_for_motion(0.0, true), 1.0, "neutral vertical velocity uses normal gravity")
+func test_constant_gravity_applies_the_same_acceleration_during_rise_and_fall() -> void:
+	var rising := Player.vertical_velocity_after_gravity(3.0, 9.8, 0.5, 48.0)
+	var falling := Player.vertical_velocity_after_gravity(-3.0, 9.8, 0.5, 48.0)
+	check(absf(rising - (-1.9)) < 0.0001, "gravity reduces rising velocity by 4.9 m/s in half a second")
+	check(absf(falling - (-7.9)) < 0.0001, "the same gravity acts during descent")
+	check_eq(Player.vertical_velocity_after_gravity(-100.0, 9.8, 1.0, 48.0), -48.0, "terminal fall speed is clamped")
+
+
+func test_early_jump_release_cuts_upward_velocity_once_without_changing_gravity() -> void:
+	var launch_speed := Player.jump_velocity_for_height(Player.JUMP_HEIGHT_METERS, 9.8)
+	var held_speed := Player.jump_release_velocity(launch_speed, true, false, Player.JUMP_CUT_MULTIPLIER)
+	var cut_speed := Player.jump_release_velocity(launch_speed, false, false, Player.JUMP_CUT_MULTIPLIER)
+	var repeated_cut := Player.jump_release_velocity(cut_speed, false, true, Player.JUMP_CUT_MULTIPLIER)
+	check_eq(held_speed, launch_speed, "holding jump preserves the ballistic launch speed")
+	check(absf(cut_speed - launch_speed * Player.JUMP_CUT_MULTIPLIER) < 0.0001, "early release reduces upward velocity once")
+	check_eq(repeated_cut, cut_speed, "release cannot repeatedly multiply velocity on later frames")
+
+
+func test_slide_entry_never_increases_horizontal_speed() -> void:
+	var entry_speed := Player.slide_entry_speed(4.4, Player.SLIDE_TRIGGER_SPEED)
+	var below_threshold := Player.slide_entry_speed(3.2, Player.SLIDE_TRIGGER_SPEED)
+	check_eq(entry_speed, 4.4, "slide preserves the player's measured entry speed")
+	check_eq(below_threshold, 0.0, "below-threshold movement cannot start a powered slide")
+	check(entry_speed <= 4.4, "slide entry creates no kinetic energy")
 
 
 func test_horizontal_acceleration_is_time_scaled_and_preserves_no_vertical_speed() -> void:
 	var current := Vector3(0.0, 7.0, 0.0)
 	var desired := Vector3(10.0, 0.0, 0.0)
-	var moved := Player.horizontal_velocity_step(current, desired, 10.0, 0.1)
-	check(absf(moved.x - 1.0) < 0.0001, "ten metres per second squared adds one metre per second over one tenth second")
+	var moved := Player.horizontal_velocity_step(current, desired, 3.5, 0.1)
+	check(absf(moved.x - 0.35) < 0.0001, "3.5 metres per second squared adds 0.35 metres per second over one tenth second")
 	check_eq(moved.y, 0.0, "horizontal solver never carries vertical velocity")
 	check_eq(moved.z, 0.0, "straight movement has no sideways component")
 
 
 func test_ground_braking_reduces_speed_without_reversing() -> void:
 	var current := Vector3(5.0, 0.0, 0.0)
-	var stopped := Player.horizontal_velocity_step(current, Vector3.ZERO, 20.0, 0.1)
-	check(absf(stopped.x - 3.0) < 0.0001, "braking removes two metres per second over one tenth second")
+	var stopped := Player.horizontal_velocity_step(current, Vector3.ZERO, 3.0, 0.5)
+	check(absf(stopped.x - 3.5) < 0.0001, "3 m/s² braking removes 1.5 m/s over half a second")
 	check(stopped.x >= 0.0, "braking cannot reverse the player")
 
 
@@ -63,11 +77,11 @@ func test_camera_relative_movement_respects_yaw_basis() -> void:
 
 
 func test_slide_friction_is_frame_rate_independent_for_linear_friction() -> void:
-	var one_step := Player.slide_speed_after_friction(8.2, 5.0, 0.5)
-	var many_steps := 8.2
+	var one_step := Player.slide_speed_after_friction(4.55, 3.0, 0.5)
+	var many_steps := 4.55
 	for _frame in 5:
-		many_steps = Player.slide_speed_after_friction(many_steps, 5.0, 0.1)
-	check(absf(one_step - 5.7) < 0.0001, "single half-second slide update")
+		many_steps = Player.slide_speed_after_friction(many_steps, 3.0, 0.1)
+	check(absf(one_step - 3.05) < 0.0001, "single half-second slide update")
 	check(absf(many_steps - one_step) < 0.0001, "five smaller updates produce the same slide speed")
 
 
