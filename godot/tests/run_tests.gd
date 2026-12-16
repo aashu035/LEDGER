@@ -70,7 +70,7 @@ func _run() -> void:
 				continue
 			mark = engine_log.problems.size()
 			var suite: TestCase = script.new()
-			await suite.call(test_name)
+			suite.call(test_name)
 			suite.cleanup()
 			var problems := suite.failures.duplicate()
 			for i in range(mark, engine_log.problems.size()):
