@@ -133,3 +133,29 @@ func test_visual_body_roll_tracks_strafe_and_clamps_input() -> void:
 	check_eq(neutral, 0.0, "no strafe keeps the visible body level")
 	check(right < 0.0, "right strafe leans the visible body right")
 	check_eq(Player.body_roll_for_strafe(4.0), right, "strafe body lean clamps beyond full input")
+
+
+
+func test_area_gravity_override_changes_launch_speed_but_preserves_jump_height() -> void:
+	var up := Vector3.UP
+	var standard_gravity := Player.gravity_magnitude_along_up(Vector3(0.0, -9.8, 0.0), up)
+	var low_gravity := Player.gravity_magnitude_along_up(Vector3(0.0, -3.0, 0.0), up)
+	var standard_launch := Player.jump_velocity_for_height(Player.JUMP_HEIGHT_METERS, standard_gravity)
+	var low_launch := Player.jump_velocity_for_height(Player.JUMP_HEIGHT_METERS, low_gravity)
+	var standard_height := standard_launch * standard_launch / (2.0 * standard_gravity)
+	var low_height := low_launch * low_launch / (2.0 * low_gravity)
+	check(standard_launch > low_launch, "lower Area3D gravity requires a lower jump impulse")
+	check(absf(standard_height - Player.JUMP_HEIGHT_METERS) < 0.0001, "default gravity keeps the same target jump height")
+	check(absf(low_height - Player.JUMP_HEIGHT_METERS) < 0.0001, "custom gravity keeps the same target jump height")
+	check_eq(Player.gravity_magnitude_along_up(Vector3.ZERO, up), 0.0, "zero gravity has no gravity-driven launch impulse")
+
+
+func test_gravity_vector_applies_acceleration_and_caps_fall_speed_along_up_axis() -> void:
+	var up := Vector3.UP
+	var start := Vector3(3.0, 10.0, -2.0)
+	var next_velocity := Player.velocity_after_gravity(start, Vector3(1.0, -10.0, 0.0), 0.2, up, 48.0)
+	check(absf(next_velocity.x - 3.2) < 0.0001, "gravity vector can contribute a sideways component")
+	check(absf(next_velocity.y - 8.0) < 0.0001, "vertical gravity is integrated once over delta")
+	check_eq(next_velocity.z, -2.0, "unaffected axis retains its velocity")
+	var capped := Player.velocity_after_gravity(Vector3(0.0, -40.0, 0.0), Vector3(0.0, -9.8, 0.0), 1.0, up, 48.0)
+	check_eq(capped.y, -48.0, "terminal fall speed is applied along the character up axis")
