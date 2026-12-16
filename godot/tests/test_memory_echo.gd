@@ -5,7 +5,7 @@ extends TestCase
 const Echo := preload("res://scenes/memory_echo.gd")
 
 
-func make_echo(id: String = "test_echo") -> Area3D:
+func make_echo(id: String = "test_echo"):
 	var echo: Area3D = track(Echo.new())
 	echo.configure(id, "Test Echo", PackedStringArray(["First fragment", "Second fragment", "Final fragment"]))
 	var tree := Engine.get_main_loop() as SceneTree
@@ -44,14 +44,14 @@ const Player := preload("res://scenes/player.gd")
 
 
 func test_three_unique_echoes_unlock_echo_step_and_duplicates_do_not_count() -> void:
-	var player: CharacterBody3D = track(Player.new())
+	var player: CharacterBody3D = track(Player.new()) as CharacterBody3D
+	player.call("on_memory_echo_completed", "echo_south_gate")
 	player.on_memory_echo_completed("echo_south_gate")
-	player.on_memory_echo_completed("echo_south_gate")
-	check_eq(player.recovered_echoes.size(), 1, "duplicate echo does not count twice")
-	check_eq(player.echo_step_unlocked, false, "one echo is not enough")
-	player.on_memory_echo_completed("echo_memory_exchange")
+	check_eq(player.get("recovered_echoes").size(), 1, "duplicate echo does not count twice")
+	check_eq(player.get("echo_step_unlocked"), false, "one echo is not enough")
+	player.call("on_memory_echo_completed", "echo_memory_exchange")
 	check_eq(player.echo_step_unlocked, false, "two echoes are not enough")
-	player.on_memory_echo_completed("echo_assessor_hall")
+	player.call("on_memory_echo_completed", "echo_assessor_hall")
 	check_eq(player.recovered_echoes.size(), 3, "three distinct memories recovered")
 	check_eq(player.echo_step_unlocked, true, "Echo Step unlocked")
 
