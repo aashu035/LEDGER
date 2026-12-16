@@ -8,6 +8,7 @@ extends Area3D
 signal echo_completed(echo_id: String)
 
 const TOTAL_CITY_ECHOES := 3
+const COUNTED_ECHO_IDS := PackedStringArray(["echo_south_gate", "echo_memory_exchange", "echo_assessor_hall"])
 
 var echo_id: String = ""
 var title: String = ""
@@ -138,24 +139,22 @@ func _on_body_entered(body: Node3D) -> void:
 	if body.name != "Player" or completed or not sight_enabled:
 		return
 	player_in_range = true
-	_hud = get_tree().root.find_child("HUD", true, false) as Control
-	if is_instance_valid(_hud):
-		_hud.show_prompt("E — Read memory echo: " + title)
+	_refresh_focus_prompt()
 
 
 func _on_body_exited(body: Node3D) -> void:
 	if body.name != "Player":
 		return
 	player_in_range = false
-	if is_instance_valid(_hud):
-		_hud.hide_prompt()
-		_hud.hide_dialogue()
+	_refresh_focus_prompt()
 
 
 func _input(event: InputEvent) -> void:
-	if completed or not sight_enabled or not player_in_range:
+	if completed or locked or not sight_enabled or not player_in_range:
 		return
 	if event.is_action_pressed("interact") and not (event is InputEventKey and (event as InputEventKey).echo):
+		if not _is_nearest_active_echo():
+			return
 		var fragment := read_fragment()
 		if fragment.is_empty():
 			return
@@ -174,7 +173,7 @@ func _input(event: InputEvent) -> void:
 ## Public and deterministic so the fragment sequence can be tested without a
 ## running scene or an actual keyboard event.
 func read_fragment() -> String:
-	if not sight_enabled or completed or fragments.is_empty() or fragment_index >= fragments.size():
+	if locked or not sight_enabled or completed or fragments.is_empty() or fragment_index >= fragments.size():
 		return ""
 	var fragment := fragments[fragment_index]
 	fragment_index += 1
@@ -187,6 +186,7 @@ func read_fragment() -> String:
 		_ring.visible = false
 		_beam.visible = false
 		_light.visible = false
+		_refresh_focus_prompt()
 		if echo_id == "echo_unwritten":
 			fragment += "\n\n[UNWRITTEN RECORD RECOVERED]"
 		else:
@@ -196,11 +196,55 @@ func read_fragment() -> String:
 	return fragment
 
 
+func _nearest_active_echo(player: Node3D) -> Node:
+	var nearest: Node = null
+	var nearest_distance := INF
+	for candidate in get_tree().get_nodes_in_group("memory_echoes"):
+		if candidate.get("player_in_range") != true:
+			continue
+		if candidate.get("sight_enabled") != true or candidate.get("completed") == true or candidate.get("locked") == true:
+			continue
+		var candidate_3d := candidate as Node3D
+		if candidate_3d == null:
+			continue
+		var distance := player.global_position.distance_squared_to(candidate_3d.global_position)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = candidate
+	return nearest
+
+
+func _is_nearest_active_echo() -> bool:
+	var player := get_tree().root.find_child("Player", true, false) as Node3D
+	return is_instance_valid(player) and _nearest_active_echo(player) == self
+
+
+func _refresh_focus_prompt() -> void:
+	var player := get_tree().root.find_child("Player", true, false) as Node3D
+	if not is_instance_valid(player):
+		return
+	var focused := _nearest_active_echo(player)
+	_hud = get_tree().root.find_child("HUD", true, false) as Control
+	if not is_instance_valid(_hud):
+		return
+	if focused == null:
+		_hud.hide_prompt()
+		return
+	if focused == self:
+		if fragment_index == 0:
+			_hud.show_prompt("E — Read memory echo: " + title)
+		else:
+			_hud.show_prompt("E — Continue echo (%d/%d)" % [fragment_index, fragments.size()])
+
+
 func _completed_echo_count() -> int:
+	var completed_ids: Dictionary = {}
 	if not is_inside_tree():
-		return 1 if completed and archive_counted else 0
-	var count := 0
+		if completed and archive_counted and COUNTED_ECHO_IDS.has(echo_id):
+			return 1
+		return 0
 	for echo in get_tree().get_nodes_in_group("memory_echoes"):
-		if echo.get("completed") == true and echo.get("archive_counted") == true:
-			count += 1
-	return count
+		var id := String(echo.get("echo_id"))
+		if echo.get("completed") == true and echo.get("archive_counted") == true and COUNTED_ECHO_IDS.has(id):
+			completed_ids[id] = true
+	return completed_ids.size()
