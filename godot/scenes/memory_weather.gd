@@ -37,7 +37,7 @@ const STORIES = [
 			"Three people pass beneath the lamp. Four shadows stretch across the wall.",
 			"The extra shadow stops. It raises a hand as if asking permission to leave.",
 			"It walks away in the wrong direction."
-		]}
+		]
 	}
 ]
 
