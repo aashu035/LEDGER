@@ -69,7 +69,9 @@ func on_memory_echo_completed(echo_id: String) -> void:
 	if recovered_echoes.has(echo_id):
 		return
 	recovered_echoes[echo_id] = true
-	var hud := get_tree().root.find_child("HUD", true, false) as Control
+	var hud: Control
+	if is_inside_tree():
+		hud = get_tree().root.find_child("HUD", true, false) as Control
 	if recovered_echoes.size() >= ECHO_REWARD_GOAL:
 		echo_step_unlocked = true
 		if is_instance_valid(hud):
