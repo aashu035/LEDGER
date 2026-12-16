@@ -23,6 +23,7 @@ var _hud: Control
 var _ring: MeshInstance3D
 var _beam: MeshInstance3D
 var _shape: CollisionShape3D
+var _light: OmniLight3D
 
 
 func configure(p_echo_id: String, p_title: String, p_fragments: PackedStringArray, p_locked: bool = false, p_archive_counted: bool = true) -> void:
@@ -71,6 +72,15 @@ func configure(p_echo_id: String, p_title: String, p_fragments: PackedStringArra
 	_beam.visible = false
 	add_child(_beam)
 
+	_light = OmniLight3D.new()
+	_light.name = "MemoryGlow"
+	_light.light_color = Color(1.0, 0.58, 0.20)
+	_light.light_energy = 0.0
+	_light.omni_range = 5.5
+	_light.shadow_enabled = false
+	_light.position.y = 1.15
+	add_child(_light)
+
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 
@@ -93,6 +103,8 @@ func set_echo_sight(enabled: bool) -> void:
 	monitoring = enabled and not locked
 	_ring.visible = enabled and not locked
 	_beam.visible = enabled and not locked
+	_light.visible = enabled and not locked
+	_light.light_energy = 1.0 if enabled and not locked else 0.0
 	if not enabled:
 		player_in_range = false
 		if is_instance_valid(_hud):
@@ -108,6 +120,18 @@ func reveal_secret() -> void:
 		monitoring = true
 		_ring.visible = true
 		_beam.visible = true
+		_light.visible = true
+		_light.light_energy = 1.0
+
+
+func _process(delta: float) -> void:
+	if not sight_enabled or completed or locked:
+		return
+	var pulse := 0.78 + 0.22 * sin(float(Time.get_ticks_msec()) * 0.003)
+	_ring.rotate_y(delta * 0.65)
+	_ring.scale = Vector3.ONE * pulse
+	_beam.scale.y = 0.92 + 0.08 * pulse
+	_light.light_energy = 0.75 + 0.55 * pulse
 
 
 func _on_body_entered(body: Node3D) -> void:
@@ -157,11 +181,12 @@ func read_fragment() -> String:
 	if fragment_index >= fragments.size():
 		completed = true
 		echo_completed.emit(echo_id)
-		if is_inside_tree():
+		if archive_counted and is_inside_tree():
 			get_tree().call_group("player", "on_memory_echo_completed", echo_id)
 		monitoring = false
 		_ring.visible = false
 		_beam.visible = false
+		_light.visible = false
 		if echo_id == "echo_unwritten":
 			fragment += "\n\n[UNWRITTEN RECORD RECOVERED]"
 		else:
