@@ -5,6 +5,17 @@ extends TestCase
 const Player := preload("res://scenes/player.gd")
 
 
+func make_physical_player() -> Node:
+	var player: Node = Player.new()
+	var collider := CollisionShape3D.new()
+	collider.name = "Collision"
+	var capsule := CapsuleShape3D.new()
+	capsule.height = Player.STAND_CAPSULE_HEIGHT
+	collider.shape = capsule
+	player.add_child(collider)
+	return player
+
+
 func test_jump_impulse_reaches_the_requested_ballistic_height() -> void:
 	var height := Player.JUMP_HEIGHT_METERS
 	var gravity := 9.8
@@ -15,7 +26,7 @@ func test_jump_impulse_reaches_the_requested_ballistic_height() -> void:
 
 func test_live_vertical_solver_reaches_the_reference_jump_apex_at_120_hz() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
-	var player = Player.new()
+	var player: Node = make_physical_player()
 	track(player)
 	tree.root.add_child(player)
 	var previous_mouse_mode := Input.mouse_mode
@@ -171,10 +182,10 @@ func test_gravity_vector_applies_acceleration_and_caps_fall_speed_along_up_axis(
 func test_live_player_jump_reads_the_physics_world_gravity_vector() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	var previous_mouse_mode := Input.mouse_mode
-	var player: Node = Player.new()
+	var player: Node = make_physical_player()
 	track(player)
 	tree.root.add_child(player)
-	var world_gravity: Vector3 = player.call("_effective_gravity_vector")
+	var world_gravity: Vector3 = player.call("get_gravity")
 	var expected_strength := Player.gravity_magnitude_along_up(world_gravity, Vector3.UP)
 	var live_strength: float = player.call("_gravity_strength_along_up")
 	player.call("_perform_jump")
