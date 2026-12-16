@@ -6,38 +6,38 @@ extends Node3D
 
 const MemoryEcho = preload("res://scenes/memory_echo.gd")
 
-const STORIES: Array[Dictionary] = [
+const STORIES = [
 	{
 		"title": "The Rain That Never Fell",
-		"fragments": PackedStringArray([
+		"fragments": [
 			"Rain patters on the pavement. Nobody looks up. The sky is clear.",
 			"A child cups both hands beneath the invisible drops. 'It rained the day she came home.'",
 			"The street dries. The memory does not."
-		])
+		]}
 	},
 	{
 		"title": "A Street Without Footsteps",
-		"fragments": PackedStringArray([
+		"fragments": [
 			"Footsteps cross the road from one pavement to the other. No one is there.",
 			"A tired voice counts them: 'Seven to the corner. Three to the door. Two more when he changed his mind.'",
 			"The last step lands behind you. It sounds relieved."
-		])
+		]}
 	},
 	{
 		"title": "The Borrowed Morning",
-		"fragments": PackedStringArray([
+		"fragments": [
 			"The smell of bread fills the street. The nearest bakery has been closed for eleven years.",
 			"Someone laughs behind a shutter. 'You burned the first loaf. We ate it anyway.'",
 			"The smell vanishes. A warm crumb remains in the gutter."
-		])
+		]}
 	},
 	{
 		"title": "The Fourth Shadow",
-		"fragments": PackedStringArray([
+		"fragments": [
 			"Three people pass beneath the lamp. Four shadows stretch across the wall.",
 			"The extra shadow stops. It raises a hand as if asking permission to leave.",
 			"It walks away in the wrong direction."
-		])
+		]}
 	}
 ]
 
@@ -83,7 +83,7 @@ func start_next_event() -> bool:
 
 	_event_serial += 1
 	var story: Dictionary = STORIES[_rng.randi_range(0, STORIES.size() - 1)]
-	var story_fragments: PackedStringArray = story["fragments"]
+	var story_fragments := PackedStringArray(story["fragments"])
 	_active_echo_id = "weather_echo_%03d" % _event_serial
 	var echo := MemoryEcho.new()
 	echo.name = _active_echo_id
