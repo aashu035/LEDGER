@@ -1,0 +1,6 @@
+.godot/
+runtime_scratch/
+captures/
+COORDINATION.md
+*.tmp
+*.log
