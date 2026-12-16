@@ -7,6 +7,8 @@ const DASH_SPEED := 15.0
 const DASH_DURATION := 0.18
 const DASH_COOLDOWN := 1.25
 const ECHO_REWARD_GOAL := 3
+const MOUSE_SENSITIVITY := 0.0022
+const LOOK_LIMIT := deg_to_rad(85.0)
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var memory_sight_enabled: bool = false
@@ -22,6 +24,7 @@ var _default_camera_fov: float = 75.0
 func _ready() -> void:
 	$Camera3D.make_current()
 	_default_camera_fov = $Camera3D.fov
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	add_to_group("player")
 
 
@@ -93,6 +96,22 @@ func on_memory_echo_completed(echo_id: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+		get_viewport().set_input_as_handled()
+		return
+
+	if event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		get_viewport().set_input_as_handled()
+		return
+
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
+		_camera.rotate_x(-event.relative.y * MOUSE_SENSITIVITY)
+		_camera.rotation.x = clampf(_camera.rotation.x, -LOOK_LIMIT, LOOK_LIMIT)
+		return
+
 	if event.is_action_pressed("memory_sight") and not (event is InputEventKey and (event as InputEventKey).echo):
 		memory_sight_enabled = not memory_sight_enabled
 		for echo in get_tree().get_nodes_in_group("memory_echoes"):
