@@ -13,7 +13,7 @@ const STORIES = [
 			"Rain patters on the pavement. Nobody looks up. The sky is clear.",
 			"A child cups both hands beneath the invisible drops. 'It rained the day she came home.'",
 			"The street dries. The memory does not."
-		]}
+		]
 	},
 	{
 		"title": "A Street Without Footsteps",
@@ -21,7 +21,7 @@ const STORIES = [
 			"Footsteps cross the road from one pavement to the other. No one is there.",
 			"A tired voice counts them: 'Seven to the corner. Three to the door. Two more when he changed his mind.'",
 			"The last step lands behind you. It sounds relieved."
-		]}
+		]
 	},
 	{
 		"title": "The Borrowed Morning",
@@ -29,7 +29,7 @@ const STORIES = [
 			"The smell of bread fills the street. The nearest bakery has been closed for eleven years.",
 			"Someone laughs behind a shutter. 'You burned the first loaf. We ate it anyway.'",
 			"The smell vanishes. A warm crumb remains in the gutter."
-		]}
+		]
 	},
 	{
 		"title": "The Fourth Shadow",
