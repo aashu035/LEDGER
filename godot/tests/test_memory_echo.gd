@@ -4,6 +4,7 @@ extends TestCase
 
 const Echo := preload("res://scenes/memory_echo.gd")
 const Player := preload("res://scenes/player.gd")
+const MemoryWeather := preload("res://scenes/memory_weather.gd")
 
 
 func make_echo(id: String = "test_echo") -> Node:
@@ -268,3 +269,19 @@ func test_third_imprint_reveals_the_personalized_secret_in_the_live_scene() -> v
 		player.free()
 		secret.free()
 	Input.mouse_mode = original_mouse_mode
+
+
+
+func test_memory_weather_has_distinct_stories_and_grants_capped_dash_charges() -> void:
+	check_eq(MemoryWeather.STORIES.size(), 4, "four distinct memory weather events are authored")
+	var player: Node = Player.new()
+	track(player)
+	player.call("on_weather_echo_completed", "weather_echo_001")
+	check_eq(player.get("weather_dash_charges"), 1, "first weather recovery grants one charge")
+	player.call("on_weather_echo_completed", "weather_echo_001")
+	check_eq(player.get("weather_dash_charges"), 1, "duplicate recovery cannot duplicate a charge")
+	player.call("on_weather_echo_completed", "weather_echo_002")
+	check_eq(player.get("weather_dash_charges"), 2, "second distinct event grants a second charge")
+	player.call("on_weather_echo_completed", "weather_echo_003")
+	check_eq(player.get("weather_dash_charges"), 2, "charges are capped at two")
+	check_eq(player.get("recovered_echoes").size(), 0, "weather charges do not count as archive imprints")
