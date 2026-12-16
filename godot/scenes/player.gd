@@ -157,7 +157,7 @@ func _apply_vertical_physics(delta: float) -> void:
 		velocity.y = -0.5
 
 	var jump_is_held := Input.is_action_pressed("jump") or Input.is_action_pressed("ui_accept")
-	var gravity_multiplier := gravity_multiplier_for_motion(velocity.y, jump_is_held and _jump_hold_left > 0.0)
+	var gravity_multiplier := gravity_multiplier_for_motion(velocity.y, jump_is_held, _jump_hold_left > 0.0)
 	velocity.y -= gravity_strength * gravity_multiplier * delta
 	velocity.y = maxf(velocity.y, -TERMINAL_FALL_SPEED)
 
@@ -407,12 +407,12 @@ static func jump_velocity_for_height(height_meters: float, gravity_meters_per_se
 	return sqrt(2.0 * height_meters * gravity_meters_per_second_squared)
 
 
-static func gravity_multiplier_for_motion(vertical_speed: float, jump_is_held: bool) -> float:
+static func gravity_multiplier_for_motion(vertical_speed: float, jump_button_held: bool, jump_boost_available: bool = true) -> float:
 	if vertical_speed < 0.0:
 		return FALL_GRAVITY
-	if vertical_speed > 0.0 and not jump_is_held:
+	if vertical_speed > 0.0 and not jump_button_held:
 		return JUMP_RELEASE_GRAVITY
-	if vertical_speed > 0.0 and jump_is_held:
+	if vertical_speed > 0.0 and jump_button_held and jump_boost_available:
 		return JUMP_HOLD_GRAVITY
 	return 1.0
 
