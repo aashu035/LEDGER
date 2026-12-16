@@ -91,3 +91,31 @@ func test_unwritten_echo_reveals_after_unlock_but_never_inflates_archive_count()
 	var final: String = secret.call("read_fragment")
 	check_has(final, "UNWRITTEN RECORD RECOVERED", "secret completion message")
 	check_eq(secret.call("_completed_echo_count"), 0, "secret echo is outside the three-record archive count")
+
+class RewardSpy:
+	extends Node
+	var completed_ids: Array[String] = []
+
+	func on_memory_echo_completed(echo_id: String) -> void:
+		completed_ids.append(echo_id)
+
+
+func test_unwritten_record_does_not_award_a_fourth_archive_imprint() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var spy := RewardSpy.new()
+	spy.name = "Player"
+	spy.add_to_group("player")
+	track(spy)
+	tree.root.add_child(spy)
+	var secret: Node = Echo.new()
+	track(secret)
+	secret.call("configure", "echo_unwritten", "The Unwritten", PackedStringArray(["One", "Two", "Three"]), false, false)
+	tree.root.add_child(secret)
+	secret.call("set_echo_sight", true)
+	secret.call("read_fragment")
+	secret.call("read_fragment")
+	secret.call("read_fragment")
+	check_eq(spy.completed_ids.size(), 0, "secret echo never reaches the three-memory reward callback")
+	check_eq(secret.call("_completed_echo_count"), 0, "secret remains outside the archive count")
+	tree.root.remove_child(spy)
+	tree.root.remove_child(secret)
