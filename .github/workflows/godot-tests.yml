@@ -1,0 +1,32 @@
+name: Godot 4.7.2 headless tests
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master, codex/memory-echo-world-events]
+
+permissions:
+  contents: read
+
+jobs:
+  godot-tests:
+    name: Import and test with Godot 4.7.2
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: "4.7.2"
+          use-dotnet: false
+
+      - name: Run protected headless test suite
+        shell: pwsh
+        run: |
+          $godotCommand = Get-Command godot -ErrorAction Stop
+          $env:GODOT = $godotCommand.Source
+          ./run_tests.ps1 -All
