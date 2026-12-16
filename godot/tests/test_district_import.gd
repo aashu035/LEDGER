@@ -89,3 +89,26 @@ func test_every_mesh_is_solid_except_markers() -> void:
 		elif body == null or body.shape == null:
 			missing.append(mesh_node.name)
 	check_eq(missing, PackedStringArray(), "meshes without collision")
+
+
+func test_post_import_drops_new_camera_names_and_keeps_walkable_mesh_collision() -> void:
+	var sample := Node3D.new()
+	track(sample)
+	var preview_camera := Camera3D.new()
+	preview_camera.name = "CAM_CITY_STREET"
+	sample.add_child(preview_camera)
+	var unknown_camera := Camera3D.new()
+	unknown_camera.name = "QA_Orbit_Camera_02"
+	sample.add_child(unknown_camera)
+	var road := MeshInstance3D.new()
+	road.name = "CITY_Boulevard_30m"
+	road.mesh = BoxMesh.new()
+	sample.add_child(road)
+
+	var importer := Importer.new()
+	track(importer)
+	importer.call("_post_import", sample)
+
+	check_eq(sample.find_children("*", "Camera3D", true, false).size(), 0, "all camera nodes are removed by type, not by a fixed name list")
+	var shape := road.get_node_or_null("Collision/Shape") as CollisionShape3D
+	check(shape != null and shape.shape != null, "new road geometry receives static trimesh collision")
