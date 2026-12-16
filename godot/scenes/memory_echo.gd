@@ -169,10 +169,12 @@ func _input(event: InputEvent) -> void:
 		if is_instance_valid(_hud):
 			_hud.show_dialogue(fragment)
 			if completed:
-				_hud.hide_prompt()
+				_refresh_focus_prompt()
 				var player := get_tree().root.find_child("Player", true, false)
 				if player != null and player.get("echo_step_unlocked") == true:
-					_hud.show_prompt("ECHO STEP UNLOCKED — Press F")
+					var active := _nearest_active_echo(player as Node3D) if player is Node3D else null
+					if active == null:
+						_hud.show_prompt("ECHO STEP UNLOCKED — Press F")
 			else:
 				_hud.show_prompt("E — Continue echo (%d/%d)" % [fragment_index, fragments.size()])
 
