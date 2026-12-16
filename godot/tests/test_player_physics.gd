@@ -12,6 +12,7 @@ func make_physical_player() -> Node:
 	var capsule := CapsuleShape3D.new()
 	capsule.height = Player.STAND_CAPSULE_HEIGHT
 	collider.shape = capsule
+	collider.position.y = Player.STAND_CAPSULE_HEIGHT * 0.5
 	player.add_child(collider)
 	return player
 
@@ -196,4 +197,75 @@ func test_live_player_jump_reads_the_physics_world_gravity_vector() -> void:
 	check(expected_strength > 0.0, "a detached test body still receives configured world gravity")
 	check(absf(live_strength - expected_strength) < 0.0001, "controller reads effective physics-space gravity or the detached-world fallback")
 	check(absf(launched_velocity.y - expected_launch) < 0.0001, "jump impulse is derived from the effective physics-world gravity")
+	Input.mouse_mode = previous_mouse_mode
+
+
+
+func test_player_falls_and_lands_on_a_static_floor_without_tunnelling() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var previous_mouse_mode := Input.mouse_mode
+	var floor_body := StaticBody3D.new()
+	var floor_collision := CollisionShape3D.new()
+	var floor_shape := BoxShape3D.new()
+	floor_shape.size = Vector3(40.0, 1.0, 40.0)
+	floor_collision.shape = floor_shape
+	floor_body.add_child(floor_collision)
+	floor_body.position.y = -0.5
+	track(floor_body)
+	tree.root.add_child(floor_body)
+
+	var player: CharacterBody3D = make_physical_player()
+	player.position = Vector3(0.0, 3.0, 0.0)
+	track(player)
+	tree.root.add_child(player)
+
+	for _frame in 150:
+		await tree.physics_frame
+
+	check(player.is_on_floor(), "player reports grounded after falling onto the static floor")
+	check(player.global_position.y >= -0.025 and player.global_position.y <= 0.08,
+		"capsule bottom rests on the floor plane; player y=%0.4f" % player.global_position.y)
+	check(absf(player.velocity.y) < 0.5, "floor contact removes downward velocity")
+	Input.mouse_mode = previous_mouse_mode
+
+
+func test_real_area3d_override_changes_player_gravity_and_jump_impulse() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var previous_mouse_mode := Input.mouse_mode
+	var area := Area3D.new()
+	area.name = "LowGravityTestArea"
+	area.gravity_space_override = Area3D.SPACE_OVERRIDE_REPLACE
+	area.gravity = 3.0
+	area.gravity_direction = Vector3.DOWN
+	area.gravity_point = false
+	area.priority = 10
+	var area_collision := CollisionShape3D.new()
+	var area_shape := BoxShape3D.new()
+	area_shape.size = Vector3(12.0, 12.0, 12.0)
+	area_collision.shape = area_shape
+	area.add_child(area_collision)
+	track(area)
+	tree.root.add_child(area)
+
+	var player: CharacterBody3D = make_physical_player()
+	player.position = Vector3.ZERO
+	track(player)
+	tree.root.add_child(player)
+	await tree.physics_frame
+	await tree.physics_frame
+
+	var low_gravity: Vector3 = player.get_gravity()
+	check(absf(low_gravity.y + 3.0) < 0.05 and absf(low_gravity.x) < 0.05,
+		"Area3D SPACE_OVERRIDE_REPLACE supplies 3 m/s² down; got %s" % low_gravity)
+	player.velocity = Vector3.ZERO
+	player.call("_perform_jump")
+	var jump_speed := player.velocity.y
+	var expected_speed := Player.jump_velocity_for_height(Player.JUMP_HEIGHT_METERS, 3.0)
+	check(absf(jump_speed - expected_speed) < 0.03,
+		"live jump impulse uses local Area3D gravity; expected %0.3f, got %0.3f" % [expected_speed, jump_speed])
+
+	area.gravity = 0.0
+	await tree.physics_frame
+	var zero_gravity: Vector3 = player.get_gravity()
+	check(zero_gravity.length() < 0.05, "Area3D can intentionally replace world gravity with zero; got %s" % zero_gravity)
 	Input.mouse_mode = previous_mouse_mode
