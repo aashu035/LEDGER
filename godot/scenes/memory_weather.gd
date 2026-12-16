@@ -83,6 +83,7 @@ func start_next_event() -> bool:
 
 	_event_serial += 1
 	var story: Dictionary = STORIES[_rng.randi_range(0, STORIES.size() - 1)]
+	var story_fragments: PackedStringArray = story["fragments"]
 	_active_echo_id = "weather_echo_%03d" % _event_serial
 	var echo := MemoryEcho.new()
 	echo.name = _active_echo_id
@@ -90,7 +91,7 @@ func start_next_event() -> bool:
 		"configure",
 		_active_echo_id,
 		String(story["title"]),
-		story["fragments"] as PackedStringArray,
+		story_fragments,
 		false,
 		false
 	)
