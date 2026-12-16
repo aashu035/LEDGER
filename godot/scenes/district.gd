@@ -51,6 +51,6 @@ func _build_memory_echoes() -> void:
 func _create_echo(echo_id: String, title: String, location: Vector3, fragments: PackedStringArray) -> void:
 	var echo := MemoryEcho.new()
 	echo.name = echo_id
-	echo.configure(echo_id, title, fragments)
+	echo.call("configure", echo_id, title, fragments)
 	echo.position = location
 	add_child(echo)
