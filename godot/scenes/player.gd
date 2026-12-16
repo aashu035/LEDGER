@@ -5,19 +5,18 @@ extends CharacterBody3D
 ## wall and slope handling while this script supplies acceleration, gravity,
 ## jump arcs, air control, crouch/slide, body push and camera response.
 
-const WALK_SPEED := 4.6
-const SPRINT_SPEED := 7.4
-const CROUCH_SPEED := 2.15
-const GROUND_ACCELERATION := 18.0
-const GROUND_BRAKING := 24.0
-const AIR_ACCELERATION := 6.5
-const AIR_DRAG := 0.8
+## Calibrated against CMU root-motion samples (metres / seconds).
+const WALK_SPEED := 1.65
+const SPRINT_SPEED := 4.55
+const CROUCH_SPEED := 1.05
+const GROUND_ACCELERATION := 3.5
+const GROUND_BRAKING := 3.0
+const AIR_ACCELERATION := 1.5
+const AIR_DRAG := 0.25
 
-const JUMP_HEIGHT_METERS := 1.35
-const JUMP_HOLD_SECONDS := 0.18
-const JUMP_HOLD_GRAVITY := 0.82
-const JUMP_RELEASE_GRAVITY := 2.0
-const FALL_GRAVITY := 1.45
+## Reference jump rises about 0.74 m. Gravity remains constant at the project value.
+const JUMP_HEIGHT_METERS := 0.74
+const JUMP_CUT_MULTIPLIER := 0.45
 const TERMINAL_FALL_SPEED := 48.0
 const COYOTE_TIME := 0.12
 const JUMP_BUFFER_TIME := 0.14
@@ -27,9 +26,8 @@ const CROUCH_CAPSULE_HEIGHT := 1.22
 const STAND_CAMERA_HEIGHT := 1.5
 const CROUCH_CAMERA_HEIGHT := 1.02
 
-const SLIDE_TRIGGER_SPEED := 5.4
-const SLIDE_START_SPEED := 8.2
-const SLIDE_FRICTION := 5.0
+const SLIDE_TRIGGER_SPEED := 3.8
+const SLIDE_FRICTION := 3.0
 const SLIDE_MIN_SPEED := 2.1
 const SLIDE_DURATION := 0.82
 
@@ -59,7 +57,7 @@ var weather_echo_rewards: Dictionary = {}
 
 var _jump_buffer_left: float = 0.0
 var _coyote_time_left: float = 0.0
-var _jump_hold_left: float = 0.0
+var _jump_cut_applied: bool = false
 var _is_crouched: bool = false
 var _is_sliding: bool = false
 var _slide_time_left: float = 0.0
@@ -138,14 +136,13 @@ func _update_input_timers(delta: float) -> void:
 
 	_dash_time_left = maxf(0.0, _dash_time_left - delta)
 	_dash_cooldown_left = maxf(0.0, _dash_cooldown_left - delta)
-	_jump_hold_left = maxf(0.0, _jump_hold_left - delta)
 
 
 func _perform_jump() -> void:
 	velocity.y = jump_velocity_for_height(JUMP_HEIGHT_METERS, gravity_strength)
 	_jump_buffer_left = 0.0
 	_coyote_time_left = 0.0
-	_jump_hold_left = JUMP_HOLD_SECONDS
+	_jump_cut_applied = false
 	_is_sliding = false
 	_slide_time_left = 0.0
 	if _is_crouched:
@@ -157,16 +154,28 @@ func _apply_vertical_physics(delta: float) -> void:
 		velocity.y = -0.5
 
 	var jump_is_held := Input.is_action_pressed("jump") or Input.is_action_pressed("ui_accept")
-	var gravity_multiplier := gravity_multiplier_for_motion(velocity.y, jump_is_held, _jump_hold_left > 0.0)
-	velocity.y -= gravity_strength * gravity_multiplier * delta
-	velocity.y = maxf(velocity.y, -TERMINAL_FALL_SPEED)
+	var before_cut := velocity.y
+	velocity.y = jump_release_velocity(
+		velocity.y,
+		jump_is_held,
+		_jump_cut_applied,
+		JUMP_CUT_MULTIPLIER
+	)
+	if before_cut > 0.0 and not jump_is_held and not _jump_cut_applied:
+		_jump_cut_applied = true
+
+	# One constant acceleration per physics step. Early release cuts upward
+	# velocity once; it does not replace gravity with an arbitrary multiplier.
+	velocity.y = vertical_velocity_after_gravity(
+		velocity.y,
+		gravity_strength,
+		delta,
+		TERMINAL_FALL_SPEED
+	)
 
 
 func _apply_horizontal_physics(delta: float) -> void:
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var move_direction := (global_basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
-	move_direction.y = 0.0
-	move_direction = move_direction.normalized()
 
 	if _dash_time_left > 0.0:
 		velocity.x = _dash_direction.x * _dash_speed
@@ -175,7 +184,7 @@ func _apply_horizontal_physics(delta: float) -> void:
 
 	if _is_sliding:
 		_slide_time_left = maxf(0.0, _slide_time_left - delta)
-		_slide_speed = maxf(0.0, _slide_speed - SLIDE_FRICTION * delta)
+		_slide_speed = slide_speed_after_friction(_slide_speed, SLIDE_FRICTION, delta)
 		velocity.x = _slide_direction.x * _slide_speed
 		velocity.z = _slide_direction.z * _slide_speed
 		if _slide_time_left <= 0.0 or _slide_speed <= SLIDE_MIN_SPEED:
@@ -187,10 +196,10 @@ func _apply_horizontal_physics(delta: float) -> void:
 	var target_speed := WALK_SPEED
 	if _is_crouched:
 		target_speed = CROUCH_SPEED
-	elif Input.is_action_pressed("sprint") and not move_direction.is_zero_approx():
+	elif Input.is_action_pressed("sprint") and not input_vector.is_zero_approx():
 		target_speed = SPRINT_SPEED
 
-	var desired_horizontal := move_direction * target_speed
+	var desired_horizontal := desired_move_velocity(input_vector, global_basis, target_speed)
 	var horizontal_rate := GROUND_ACCELERATION
 	if is_on_floor():
 		if move_direction.is_zero_approx():
@@ -220,11 +229,11 @@ func _update_crouch_and_slide(_delta: float) -> void:
 
 func _begin_slide() -> void:
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
-	if horizontal.length() < SLIDE_TRIGGER_SPEED:
+	_slide_speed = slide_entry_speed(horizontal.length(), SLIDE_TRIGGER_SPEED)
+	if _slide_speed <= 0.0:
 		_set_crouched(true)
 		return
 	_slide_direction = horizontal.normalized()
-	_slide_speed = maxf(horizontal.length(), SLIDE_START_SPEED)
 	_slide_time_left = SLIDE_DURATION
 	_is_sliding = true
 	_set_crouched(true)
@@ -407,14 +416,23 @@ static func jump_velocity_for_height(height_meters: float, gravity_meters_per_se
 	return sqrt(2.0 * height_meters * gravity_meters_per_second_squared)
 
 
-static func gravity_multiplier_for_motion(vertical_speed: float, jump_button_held: bool, jump_boost_available: bool = true) -> float:
-	if vertical_speed < 0.0:
-		return FALL_GRAVITY
-	if vertical_speed > 0.0 and not jump_button_held:
-		return JUMP_RELEASE_GRAVITY
-	if vertical_speed > 0.0 and jump_button_held and jump_boost_available:
-		return JUMP_HOLD_GRAVITY
-	return 1.0
+static func jump_release_velocity(vertical_speed: float, jump_button_held: bool, cut_already_applied: bool, cut_multiplier: float) -> float:
+	if vertical_speed > 0.0 and not jump_button_held and not cut_already_applied:
+		return vertical_speed * clampf(cut_multiplier, 0.0, 1.0)
+	return vertical_speed
+
+
+static func vertical_velocity_after_gravity(vertical_speed: float, gravity_meters_per_second_squared: float, delta: float, terminal_speed: float) -> float:
+	var safe_gravity := maxf(0.0, gravity_meters_per_second_squared)
+	var safe_delta := maxf(0.0, delta)
+	var safe_terminal := maxf(0.0, terminal_speed)
+	return maxf(vertical_speed - safe_gravity * safe_delta, -safe_terminal)
+
+
+static func slide_entry_speed(current_speed: float, trigger_speed: float) -> float:
+	if current_speed < maxf(0.0, trigger_speed):
+		return 0.0
+	return maxf(0.0, current_speed)
 
 
 static func horizontal_velocity_step(current_velocity: Vector3, desired_velocity: Vector3, acceleration: float, delta: float) -> Vector3:
