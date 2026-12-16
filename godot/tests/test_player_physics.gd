@@ -113,3 +113,23 @@ func test_slide_friction_is_frame_rate_independent_for_linear_friction() -> void
 func test_no_input_has_no_desired_horizontal_velocity() -> void:
 	var desired := Player.desired_move_velocity(Vector2.ZERO, Basis.IDENTITY, 7.4)
 	check_eq(desired, Vector3.ZERO, "released movement keys stop generating a target velocity")
+
+
+
+func test_visual_body_pitch_matches_sprint_and_slide_states() -> void:
+	var neutral := Player.body_pitch_for_state(false, false)
+	var sprint := Player.body_pitch_for_state(false, true)
+	var slide := Player.body_pitch_for_state(true, true)
+	check_eq(neutral, 0.0, "ordinary gait keeps the body upright")
+	check(absf(rad_to_deg(sprint) + 3.0) < 0.0001, "sprint adds a restrained forward body lean")
+	check(absf(rad_to_deg(slide) + 11.0) < 0.0001, "slide lowers and pitches the capsule body")
+
+
+func test_visual_body_roll_tracks_strafe_and_clamps_input() -> void:
+	var left := Player.body_roll_for_strafe(-1.0)
+	var neutral := Player.body_roll_for_strafe(0.0)
+	var right := Player.body_roll_for_strafe(1.0)
+	check(left > 0.0, "left strafe leans the visible body left")
+	check_eq(neutral, 0.0, "no strafe keeps the visible body level")
+	check(right < 0.0, "right strafe leans the visible body right")
+	check_eq(Player.body_roll_for_strafe(4.0), right, "strafe body lean clamps beyond full input")
