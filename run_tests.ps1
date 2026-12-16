@@ -4,7 +4,7 @@
 # line reports no failures and at least $minPassed passes. Exit 3 if the real save changed.
 param([switch]$All)
 # Passing tests on 2026-10-22 (89 + 4 unreadable-save tests). Raise it on purpose when tests are added; never lower it to make a run pass.
-$minPassed = 93
+$minPassed = 95
 $godot = $env:GODOT
 if (-not $godot) {
     $godot = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe"
