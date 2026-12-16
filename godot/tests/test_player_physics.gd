@@ -5,6 +5,17 @@ extends TestCase
 const Player := preload("res://scenes/player.gd")
 
 
+func make_physical_player() -> Node:
+	var player: Node = Player.new()
+	var collider := CollisionShape3D.new()
+	collider.name = "Collision"
+	var capsule := CapsuleShape3D.new()
+	capsule.height = Player.STAND_CAPSULE_HEIGHT
+	collider.shape = capsule
+	player.add_child(collider)
+	return player
+
+
 func test_jump_impulse_reaches_the_requested_ballistic_height() -> void:
 	var height := Player.JUMP_HEIGHT_METERS
 	var gravity := 9.8
@@ -13,21 +24,24 @@ func test_jump_impulse_reaches_the_requested_ballistic_height() -> void:
 	check(absf(reconstructed_height - height) < 0.0001, "jump impulse reaches configured height")
 
 
-func test_vertical_solver_reaches_the_reference_jump_apex_at_120_hz() -> void:
-	var player: Node = Player.new()
+func test_live_vertical_solver_reaches_the_reference_jump_apex_at_120_hz() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var player: Node = make_physical_player()
 	track(player)
-	var gravity_vector := Vector3.DOWN * 9.8
+	tree.root.add_child(player)
+	await tree.physics_frame
 	var previous_mouse_mode := Input.mouse_mode
 	var step := 1.0 / 120.0
 	var height := 0.0
 	var apex := 0.0
 
 	Input.action_press("jump")
-	player.call("_perform_jump", gravity_vector)
+	player.call("_perform_jump")
 	var launch_velocity: Vector3 = player.get("velocity")
+	var gravity_vector: Vector3 = player.call("get_gravity")
 	var jump_held := Input.is_action_pressed("jump")
 	for _frame in 240:
-		player.call("_apply_vertical_physics", step, gravity_vector)
+		player.call("_apply_vertical_physics", step)
 		var current_velocity: Vector3 = player.get("velocity")
 		height += current_velocity.y * step
 		apex = maxf(apex, height)
@@ -39,7 +53,8 @@ func test_vertical_solver_reaches_the_reference_jump_apex_at_120_hz() -> void:
 	check(jump_held, "synthetic jump input remains held during the ballistic test")
 	check(launch_velocity.y > 0.0, "jump action creates an upward launch impulse")
 	check(absf(apex - Player.JUMP_HEIGHT_METERS) < 0.025,
-		"live solver apex %.4f m, launch %.4f m/s, gravity %s" % [apex, launch_velocity.y, gravity_vector])
+		"live gravity apex %.4f m, launch %.4f m/s, gravity %s, held=%s" % [apex, launch_velocity.y, gravity_vector, jump_held])
+
 
 func test_invalid_jump_height_or_gravity_never_generates_an_impulse() -> void:
 	check_eq(Player.jump_velocity_for_height(0.0, 9.8), 0.0, "zero height produces no jump")
@@ -165,21 +180,20 @@ func test_gravity_vector_applies_acceleration_and_caps_fall_speed_along_up_axis(
 
 
 
-func test_jump_impulse_uses_effective_world_and_area_gravity_vectors() -> void:
-	var player: Node = Player.new()
+func test_live_player_jump_reads_the_physics_world_gravity_vector() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var previous_mouse_mode := Input.mouse_mode
+	var player: Node = make_physical_player()
 	track(player)
-	var world_gravity := Vector3.DOWN * 9.8
-	var area_gravity := Vector3.DOWN * 3.0
-	var world_strength := Player.gravity_magnitude_along_up(world_gravity, Vector3.UP)
-	var area_strength := Player.gravity_magnitude_along_up(area_gravity, Vector3.UP)
-	player.call("_perform_jump", world_gravity)
-	var world_launch: Vector3 = player.get("velocity")
-	player.set("velocity", Vector3.ZERO)
-	player.call("_perform_jump", area_gravity)
-	var area_launch: Vector3 = player.get("velocity")
-	check(world_strength > 0.0, "world gravity has positive downward magnitude")
-	check(area_launch.y < world_launch.y, "lower-gravity Area3D field needs a smaller launch impulse")
-	check(absf(Player.jump_velocity_for_height(Player.JUMP_HEIGHT_METERS, area_strength) - area_launch.y) < 0.0001,
-		"jump impulse uses the supplied local gravity vector")
-	check_eq(Player.gravity_magnitude_along_up(Vector3.ZERO, Vector3.UP), 0.0,
-		"zero-gravity areas remain zero gravity")
+	tree.root.add_child(player)
+	await tree.physics_frame
+	var world_gravity: Vector3 = player.call("get_gravity")
+	var expected_strength := Player.gravity_magnitude_along_up(world_gravity, Vector3.UP)
+	var live_strength: float = player.call("_gravity_strength_along_up")
+	player.call("_perform_jump")
+	var launched_velocity: Vector3 = player.get("velocity")
+	var expected_launch := Player.jump_velocity_for_height(Player.JUMP_HEIGHT_METERS, expected_strength)
+	check(expected_strength > 0.0, "a detached test body still receives configured world gravity")
+	check(absf(live_strength - expected_strength) < 0.0001, "controller reads effective physics-space gravity or the detached-world fallback")
+	check(absf(launched_velocity.y - expected_launch) < 0.0001, "jump impulse is derived from the effective physics-world gravity")
+	Input.mouse_mode = previous_mouse_mode
