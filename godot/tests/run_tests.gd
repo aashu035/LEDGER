@@ -14,6 +14,7 @@ const SUITES := [
 	"res://tests/test_isolation.gd",
 	"res://tests/test_district_import.gd",
 	"res://tests/test_scenes.gd",
+	"res://tests/test_memory_echo.gd",
 ]
 
 
