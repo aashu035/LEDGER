@@ -237,11 +237,17 @@ func _refresh_focus_prompt() -> void:
 	if focused == null:
 		_hud.hide_prompt()
 		return
-	if focused == self:
-		if fragment_index == 0:
-			_hud.show_prompt("E — Read memory echo: " + title)
-		else:
-			_hud.show_prompt("E — Continue echo (%d/%d)" % [fragment_index, fragments.size()])
+	focused.call("_show_focus_prompt")
+
+
+func _show_focus_prompt() -> void:
+	_hud = get_tree().root.find_child("HUD", true, false) as Control
+	if not is_instance_valid(_hud):
+		return
+	if fragment_index == 0:
+		_hud.show_prompt("E — Read memory echo: " + title)
+	else:
+		_hud.show_prompt("E — Continue echo (%d/%d)" % [fragment_index, fragments.size()])
 
 
 func _completed_echo_count() -> int:
