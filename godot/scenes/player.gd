@@ -40,11 +40,11 @@ const WEATHER_DASH_COOLDOWN := 0.35
 const WEATHER_DASH_SPEED := 20.0
 
 const ECHO_REWARD_GOAL := 3
-const VALID_ECHO_IDS := PackedStringArray([
+const VALID_ECHO_IDS := [
 	"echo_south_gate",
 	"echo_memory_exchange",
 	"echo_assessor_hall"
-])
+]
 
 const MOUSE_SENSITIVITY := 0.0022
 const LOOK_LIMIT := deg_to_rad(85.0)
