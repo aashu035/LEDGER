@@ -1,7 +1,7 @@
 @tool
 extends EditorScenePostImport
-## Post-import step for the Assessor's Quarter GLB (Higgsfield district Rev 35,
-## locked by Aashu 2026-09-30). Removes review/debug geometry and gives every
+## Post-import step for the Assessor's Quarter GLB. Removes review/debug geometry,
+## every camera (including new QA cameras), and gives every
 ## remaining mesh static trimesh collision. It never moves or reshapes anything:
 ## district edits happen in Higgsfield, not here.
 
@@ -29,7 +29,7 @@ static func is_excluded(node_name: String) -> bool:
 func _post_import(scene: Node) -> Object:
 	var doomed: Array[Node] = []
 	for node in scene.find_children("*", "", true, false):
-		if is_excluded(node.name):
+		if node is Camera3D or is_excluded(node.name):
 			doomed.append(node)
 	for node in doomed:
 		if is_instance_valid(node):
