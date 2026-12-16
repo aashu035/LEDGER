@@ -106,7 +106,6 @@ func test_post_import_drops_new_camera_names_and_keeps_walkable_mesh_collision()
 	sample.add_child(road)
 
 	var importer := Importer.new()
-	track(importer)
 	importer.call("_post_import", sample)
 
 	check_eq(sample.find_children("*", "Camera3D", true, false).size(), 0, "all camera nodes are removed by type, not by a fixed name list")
