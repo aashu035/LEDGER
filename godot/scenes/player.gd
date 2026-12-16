@@ -50,6 +50,9 @@ const BODY_SPRINT_LEAN := deg_to_rad(-3.0)
 const BODY_SLIDE_LEAN := deg_to_rad(-11.0)
 const BODY_STRAFE_LEAN := deg_to_rad(-2.5)
 
+## Jump calibration uses the same effective gravity vector as the live solver.
+func _gravity_strength_along_up() -> float:
+	return gravity_magnitude_along_up(get_gravity(), up_direction)
 var memory_sight_enabled: bool = false
 var recovered_echoes: Dictionary = {}
 var recovered_echo_order: Array[String] = []
@@ -112,16 +115,15 @@ func _physics_process(delta: float) -> void:
 	_update_input_timers(delta)
 	_update_crouch_and_slide(delta)
 
-	var gravity_vector := get_gravity()
 	if _jump_buffer_left > 0.0 and _coyote_time_left > 0.0 and not _is_sliding:
-		_perform_jump(gravity_vector)
+		_perform_jump()
 
 	if Input.is_action_just_pressed("echo_step") and _dash_time_left <= 0.0:
 		var dash_ready := weather_dash_charges > 0 or (echo_step_unlocked and _dash_cooldown_left <= 0.0)
 		if dash_ready:
 			_start_echo_step()
 
-	_apply_vertical_physics(delta, gravity_vector)
+	_apply_vertical_physics(delta)
 	_apply_horizontal_physics(delta)
 	var impact_velocity := velocity.y
 	move_and_slide()
@@ -142,10 +144,9 @@ func _update_input_timers(delta: float) -> void:
 	_dash_cooldown_left = maxf(0.0, _dash_cooldown_left - delta)
 
 
-func _perform_jump(gravity_vector: Vector3) -> void:
+func _perform_jump() -> void:
 	var up := up_direction.normalized()
-	var gravity_strength := gravity_magnitude_along_up(gravity_vector, up)
-	var launch_speed := jump_velocity_for_height(JUMP_HEIGHT_METERS, gravity_strength)
+	var launch_speed := jump_velocity_for_height(JUMP_HEIGHT_METERS, _gravity_strength_along_up())
 	velocity += up * launch_speed
 	_jump_buffer_left = 0.0
 	_coyote_time_left = 0.0
@@ -156,7 +157,7 @@ func _perform_jump(gravity_vector: Vector3) -> void:
 		_try_stand()
 
 
-func _apply_vertical_physics(delta: float, gravity_vector: Vector3) -> void:
+func _apply_vertical_physics(delta: float) -> void:
 	var up := up_direction.normalized()
 	var vertical_speed := velocity.dot(up)
 	if is_on_floor() and vertical_speed < 0.0:
@@ -178,7 +179,7 @@ func _apply_vertical_physics(delta: float, gravity_vector: Vector3) -> void:
 	# Area3D gravity overrides instead of caching the project default at _ready.
 	velocity = velocity_after_gravity(
 		velocity,
-		gravity_vector,
+		get_gravity(),
 		delta,
 		up,
 		TERMINAL_FALL_SPEED
