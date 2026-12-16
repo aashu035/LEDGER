@@ -54,6 +54,12 @@ $cases = @(
        godot = (New-FakeRun "below_baseline" @("RESULT: $($baseline - 1) passed, 0 failed -> OK") 0) },
     @{ name = "baseline result passes"; reason = $null
        godot = (New-FakeRun "good" @($ok) 0) },
+    @{ name = "empty save directory created during run is unchanged"; reason = $null
+       godot = (New-FakeGodot "empty_save_dir" @(
+        'echo %* | findstr /c:"--import" >nul && exit /b 0',
+        'echo %* | findstr /c:"--script" >nul && if not exist "%APPDATA%\Godot\app_userdata\LEDGER" mkdir "%APPDATA%\Godot\app_userdata\LEDGER"',
+        "echo $($ok -replace '>', '^>')",
+        'exit /b 0')) },
     @{ name = "above baseline passes"; reason = $null
        godot = (New-FakeRun "good_more" @("RESULT: $($baseline + 5) passed, 0 failed -> OK") 0) }
 )
