@@ -46,11 +46,23 @@ func _build_memory_echoes() -> void:
 			"The dictation ends. A second voice, almost identical, adds: 'Remove that sentence before the Founders arrive.'"
 		])
 	)
+	_create_echo(
+		"echo_unwritten",
+		"The Unwritten",
+		Vector3(96.0, 0.1, -36.0),
+		PackedStringArray([
+			"An assessor kneels beside a blank ledger page. 'The memory is complete. The owner field is empty.'",
+			"A voice answers from the page: 'You keep asking who remembers me. Ask who remembers writing me.'",
+			"The page turns by itself. On the back: 'NOT LOST. NOT SOLD. NOT YET RECORDED.'"
+		]),
+		true,
+		false
+	)
 
 
-func _create_echo(echo_id: String, title: String, location: Vector3, fragments: PackedStringArray) -> void:
+func _create_echo(echo_id: String, title: String, location: Vector3, fragments: PackedStringArray, locked: bool = false, archive_counted: bool = true) -> void:
 	var echo := MemoryEcho.new()
 	echo.name = echo_id
-	echo.call("configure", echo_id, title, fragments)
+	echo.call("configure", echo_id, title, fragments, locked, archive_counted)
 	echo.position = location
 	add_child(echo)
