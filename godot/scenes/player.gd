@@ -282,7 +282,9 @@ func on_weather_echo_completed(echo_id: String) -> void:
 		return
 	weather_echo_rewards[echo_id] = true
 	weather_dash_charges = mini(weather_dash_charges + 1, 2)
-	var hud := get_tree().root.find_child("HUD", true, false) as Control
+	var hud: Control
+	if is_inside_tree():
+		hud = get_tree().root.find_child("HUD", true, false) as Control
 	if is_instance_valid(hud):
 		hud.show_prompt("TEMPORAL CHARGE %d/2 — F TO ECHO STEP" % weather_dash_charges)
 
