@@ -27,6 +27,10 @@ static func is_excluded(node_name: String) -> bool:
 
 
 func _post_import(scene: Node) -> Object:
+	return process_import(scene)
+
+
+static func process_import(scene: Node) -> Object:
 	var doomed: Array[Node] = []
 	for node in scene.find_children("*", "", true, false):
 		if node is Camera3D or is_excluded(node.name):
