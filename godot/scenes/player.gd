@@ -74,8 +74,9 @@ func on_memory_echo_completed(echo_id: String) -> void:
 		hud = get_tree().root.find_child("HUD", true, false) as Control
 	if recovered_echoes.size() >= ECHO_REWARD_GOAL:
 		echo_step_unlocked = true
+		get_tree().call_group("memory_echoes", "reveal_secret")
 		if is_instance_valid(hud):
-			hud.show_prompt("THREE ECHOES RECONSTRUCTED — ECHO STEP UNLOCKED (F)")
+			hud.show_prompt("ARCHIVE SYNCHRONIZED — ECHO STEP UNLOCKED (F). A fourth trace has surfaced.")
 	else:
 		if is_instance_valid(hud):
 			hud.show_prompt("MEMORY IMPRINT %d/%d RECOVERED" % [recovered_echoes.size(), ECHO_REWARD_GOAL])
