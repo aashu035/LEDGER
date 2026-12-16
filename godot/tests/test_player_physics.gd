@@ -20,11 +20,13 @@ func test_invalid_jump_height_or_gravity_never_generates_an_impulse() -> void:
 
 
 func test_gravity_changes_for_rising_falling_and_released_jump_phases() -> void:
-	var held := Player.gravity_multiplier_for_motion(3.0, true)
-	var released := Player.gravity_multiplier_for_motion(3.0, false)
-	var falling := Player.gravity_multiplier_for_motion(-3.0, true)
-	check(held < 1.0, "held jump softens gravity near take-off")
-	check(released > held, "releasing jump shortens the rise")
+	var held := Player.gravity_multiplier_for_motion(3.0, true, true)
+	var held_after_boost := Player.gravity_multiplier_for_motion(3.0, true, false)
+	var released := Player.gravity_multiplier_for_motion(3.0, false, false)
+	var falling := Player.gravity_multiplier_for_motion(-3.0, true, true)
+	check(held < 1.0, "held jump softens gravity during the jump extension window")
+	check_eq(held_after_boost, 1.0, "continuing to hold after the extension window restores normal gravity")
+	check(released > held_after_boost, "releasing jump early shortens the rise")
 	check(falling > 1.0, "falling gravity is stronger than default")
 	check_eq(Player.gravity_multiplier_for_motion(0.0, true), 1.0, "neutral vertical velocity uses normal gravity")
 
