@@ -29,6 +29,7 @@ func test_live_vertical_solver_reaches_the_reference_jump_apex_at_120_hz() -> vo
 	var player: Node = make_physical_player()
 	track(player)
 	tree.root.add_child(player)
+	await tree.physics_frame
 	var previous_mouse_mode := Input.mouse_mode
 	var step := 1.0 / 120.0
 	var height := 0.0
@@ -185,6 +186,7 @@ func test_live_player_jump_reads_the_physics_world_gravity_vector() -> void:
 	var player: Node = make_physical_player()
 	track(player)
 	tree.root.add_child(player)
+	await tree.physics_frame
 	var world_gravity: Vector3 = player.call("get_gravity")
 	var expected_strength := Player.gravity_magnitude_along_up(world_gravity, Vector3.UP)
 	var live_strength: float = player.call("_gravity_strength_along_up")
