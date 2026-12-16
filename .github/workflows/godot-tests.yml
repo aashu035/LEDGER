@@ -27,6 +27,7 @@ jobs:
       - name: Run protected headless test suite
         shell: pwsh
         run: |
-          $godotCommand = Get-Command godot -ErrorAction Stop
-          $env:GODOT = $godotCommand.Source
+          $console = Get-ChildItem (Join-Path $env:USERPROFILE "godot") -Filter "*_console.exe" -File | Select-Object -First 1
+          if ($null -eq $console) { throw "Godot console executable was not installed." }
+          $env:GODOT = $console.FullName
           ./run_tests.ps1 -All
