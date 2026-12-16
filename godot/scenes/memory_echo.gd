@@ -14,6 +14,8 @@ var title: String = ""
 var fragments: PackedStringArray = []
 var fragment_index: int = 0
 var completed: bool = false
+var locked: bool = false
+var archive_counted: bool = true
 var sight_enabled: bool = false
 var player_in_range: bool = false
 
@@ -23,12 +25,14 @@ var _beam: MeshInstance3D
 var _shape: CollisionShape3D
 
 
-func configure(p_echo_id: String, p_title: String, p_fragments: PackedStringArray) -> void:
+func configure(p_echo_id: String, p_title: String, p_fragments: PackedStringArray, p_locked: bool = false, p_archive_counted: bool = true) -> void:
 	echo_id = p_echo_id
 	title = p_title
 	fragments = p_fragments.duplicate()
 	fragment_index = 0
 	completed = false
+	locked = p_locked
+	archive_counted = p_archive_counted
 	collision_layer = 0
 	collision_mask = 1
 	monitoring = false
@@ -85,14 +89,24 @@ func set_echo_sight(enabled: bool) -> void:
 	sight_enabled = enabled
 	if completed:
 		return
-	monitoring = enabled
-	_ring.visible = enabled
-	_beam.visible = enabled
+	monitoring = enabled and not locked
+	_ring.visible = enabled and not locked
+	_beam.visible = enabled and not locked
 	if not enabled:
 		player_in_range = false
 		if is_instance_valid(_hud):
 			_hud.hide_prompt()
 			_hud.hide_dialogue()
+
+
+func reveal_secret() -> void:
+	if echo_id != "echo_unwritten" or not locked:
+		return
+	locked = false
+	if sight_enabled:
+		monitoring = true
+		_ring.visible = true
+		_beam.visible = true
 
 
 func _on_body_entered(body: Node3D) -> void:
@@ -157,6 +171,6 @@ func _completed_echo_count() -> int:
 		return 1 if completed else 0
 	var count := 0
 	for echo in get_tree().get_nodes_in_group("memory_echoes"):
-		if echo.get("completed") == true:
+		if echo.get("completed") == true and echo.get("archive_counted") == true:
 			count += 1
 	return count
