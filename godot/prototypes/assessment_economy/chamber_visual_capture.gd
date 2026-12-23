@@ -45,7 +45,7 @@ func _capture() -> void:
 		for x in range(0, image.get_width(), 12):
 			if image.get_pixel(x, y).get_luminance() > 0.055:
 				lit_samples += 1
-	if lit_samples < 80:
+	if lit_samples < 320:
 		printerr("VISUAL_CAPTURE_FAIL: rendered frame appears blank (%d lit samples)" % lit_samples)
 		quit(1)
 		return
