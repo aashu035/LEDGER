@@ -72,6 +72,24 @@ func _run() -> void:
 	_check(chamber.get("_phase") == "carrying_memory", "completed extraction leaves memory in hand")
 	_check(hand.find_child("HeldMemory", true, false) != null, "held memory is attached to the animated palm")
 
+	# Interrupt deposit after the hand starts moving. The cancelled tween must
+	# not complete a deposit callback or credit a wallet after reset.
+	player.global_position = counter.global_position + Vector3(0.0, 0.0, 2.0)
+	chamber.call("_interact")
+	_check(chamber.get("_phase") == "depositing", "near counter starts deposit gesture")
+	chamber.call("_reset_sandbox")
+	economy = chamber.get("_economy")
+	await create_timer(1.42).timeout
+	_check(chamber.get("_phase") == "await_extraction", "reset cancels an in-flight deposit")
+	_check(economy.snapshot()["wallet_marks"] == 0, "cancelled deposit credits no marks")
+	_check(not bool(hand.get("_is_busy")), "hand rig is released after interrupted deposit")
+
+	# Re-extract for the valid full transaction path.
+	player.global_position = dahl.global_position + Vector3(0.0, 0.0, 2.0)
+	chamber.call("_interact")
+	await create_timer(2.10).timeout
+	_check(chamber.get("_phase") == "carrying_memory", "extraction can be repeated after cancelled deposit")
+
 	# Trying to deposit from too far away must not credit the wallet.
 	player.global_position = counter.global_position + Vector3(0.0, 0.0, 4.2)
 	chamber.call("_interact")
