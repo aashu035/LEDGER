@@ -42,8 +42,8 @@ func _run() -> void:
 	_check(palm != null and camera != null, "first-person hand and camera are linked")
 	if palm != null and camera != null:
 		var palm_from_camera := palm.global_position - camera.global_position
-		_check(palm_from_camera.y < -0.35 and palm_from_camera.y > -1.05,
-			"palm stays within the lower camera frame rather than below the floor")
+		_check(palm_from_camera.y < -0.12 and palm_from_camera.y > -0.85,
+			"reduced palm remains clearly inside the lower camera frame")
 		_check(palm_from_camera.z < -0.55 and palm_from_camera.z > -1.2,
 			"palm remains forward of the camera, visible during idle hold")
 	_check(chamber.find_child("CurvedArchiveWall", true, false) != null,
