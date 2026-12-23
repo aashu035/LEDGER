@@ -9,6 +9,10 @@ const DAHL_POSITION := Vector3(-2.15, 0.0, -1.75)
 const COUNTER_POSITION := Vector3(2.35, 0.0, -1.55)
 const START_POSITION := Vector3(0.0, 0.0, 5.15)
 const INTERACT_RADIUS := 2.9
+const WALK_SPEED := 1.65
+const SPRINT_SPEED := 4.55
+const GROUND_ACCELERATION := 3.5
+const GROUND_BRAKING := 3.0
 
 var _economy: Variant
 var _phase := "await_extraction"
@@ -353,10 +357,10 @@ func _physics_process(delta: float) -> void:
 	desired.y = 0.0
 	if not desired.is_zero_approx():
 		desired = desired.normalized()
-	var max_speed := 3.1 if not Input.is_action_pressed("sprint") else 4.45
+	var max_speed := WALK_SPEED if not Input.is_action_pressed("sprint") else SPRINT_SPEED
 	var target := desired * max_speed
 	var horizontal := Vector3(_player.velocity.x, 0.0, _player.velocity.z)
-	var rate := 11.0 if not desired.is_zero_approx() else 13.5
+	var rate := GROUND_ACCELERATION if not desired.is_zero_approx() else GROUND_BRAKING
 	horizontal = horizontal.move_toward(target, rate * delta)
 	_player.velocity.x = horizontal.x
 	_player.velocity.z = horizontal.z
