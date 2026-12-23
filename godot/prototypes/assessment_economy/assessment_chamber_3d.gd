@@ -20,6 +20,7 @@ var _player: CharacterBody3D
 var _camera: Camera3D
 var _hand_rig: Node3D
 var _dahl: Node3D
+var _dahl_head_pivot: Node3D
 var _dahl_memory: Node3D
 var _counter: Node3D
 var _hud: CanvasLayer
@@ -157,7 +158,7 @@ func _build_characters_and_props() -> void:
 
 	_dahl_memory = _build_memory_core()
 	_dahl_memory.name = "DahlMemory"
-	_dahl_memory.position = Vector3(0.46, 1.52, 0.18)
+	_dahl_memory.position = Vector3(0.46, 1.52, -0.19)
 	_dahl.add_child(_dahl_memory)
 
 	var dahl_light := OmniLight3D.new()
@@ -196,9 +197,28 @@ func _build_dahl_figure(parent: Node3D) -> void:
 
 	_add_capsule_to(parent, "DahlBody", Vector3(0.0, 0.94, 0.0), 0.34, 1.18, coat)
 	_add_sphere_to(parent, "DahlChest", Vector3(0.0, 1.18, 0.04), Vector3(0.37, 0.38, 0.23), coat_light)
-	_add_sphere_to(parent, "DahlHead", Vector3(0.0, 1.74, 0.025), Vector3(0.205, 0.25, 0.20), skin)
-	_add_sphere_to(parent, "DahlHair", Vector3(0.0, 1.90, 0.02), Vector3(0.215, 0.12, 0.21), hair)
 	_add_capsule_to(parent, "DahlNeck", Vector3(0.0, 1.49, 0.02), 0.075, 0.18, skin)
+
+	# Head group has its own pivot so the extraction leaves a readable physical reaction.
+	_dahl_head_pivot = Node3D.new()
+	_dahl_head_pivot.name = "DahlHeadPivot"
+	_dahl_head_pivot.position = Vector3(0.0, 1.74, 0.025)
+	parent.add_child(_dahl_head_pivot)
+	_add_sphere_to(_dahl_head_pivot, "DahlHead", Vector3.ZERO, Vector3(0.205, 0.25, 0.20), skin)
+	_add_sphere_to(_dahl_head_pivot, "DahlHair", Vector3(0.0, 0.16, 0.02), Vector3(0.215, 0.12, 0.21), hair)
+	_add_sphere_to(_dahl_head_pivot, "DahlFringe", Vector3(0.0, 0.075, -0.145), Vector3(0.19, 0.075, 0.09), hair)
+
+	var eye_white := _material(Color(0.74, 0.70, 0.61), 0.48, 0.0)
+	var eye_dark := _material(Color(0.045, 0.043, 0.04), 0.38, 0.0)
+	var brow_material := _material(Color(0.09, 0.075, 0.063), 0.88, 0.0)
+	var mouth_material := _material(Color(0.16, 0.09, 0.075), 0.78, 0.0)
+	for side in [-1.0, 1.0]:
+		_add_sphere_to(_dahl_head_pivot, "DahlEyeWhite_%s" % side, Vector3(side * 0.073, 0.025, -0.173), Vector3(0.029, 0.022, 0.013), eye_white)
+		_add_sphere_to(_dahl_head_pivot, "DahlPupil_%s" % side, Vector3(side * 0.073, 0.024, -0.187), Vector3(0.011, 0.014, 0.008), eye_dark)
+		_add_sphere_to(_dahl_head_pivot, "DahlBrow_%s" % side, Vector3(side * 0.073, 0.065, -0.178), Vector3(0.045, 0.009, 0.012), brow_material)
+	_add_sphere_to(_dahl_head_pivot, "DahlNose", Vector3(0.0, -0.015, -0.205), Vector3(0.028, 0.038, 0.03), skin)
+	_add_sphere_to(_dahl_head_pivot, "DahlMouth", Vector3(0.0, -0.075, -0.199), Vector3(0.046, 0.008, 0.009), mouth_material)
+
 	for side in [-1.0, 1.0]:
 		_add_capsule_to(parent, "DahlUpperArm_%s" % side, Vector3(side * 0.38, 1.16, 0.0), 0.095, 0.62, coat)
 		_add_sphere_to(parent, "DahlHand_%s" % side, Vector3(side * 0.39, 0.79, 0.02), Vector3(0.075, 0.09, 0.06), skin)
@@ -451,7 +471,13 @@ func _on_hand_gesture_completed(action: StringName) -> void:
 	if action == &"extraction" and _phase == "extracting":
 		_phase = "carrying_memory"
 		_dahl_memory.visible = false
-		_status_label.text = "Memory secured. Carry it to the brass counter to receive 12 marks."
+		# Dahl's gaze drops and turns away; the absence is visible before any currency changes.
+		if is_instance_valid(_dahl_head_pivot):
+			var reaction := create_tween()
+			reaction.set_trans(Tween.TRANS_CUBIC)
+			reaction.set_ease(Tween.EASE_OUT)
+			reaction.tween_property(_dahl_head_pivot, "rotation", Vector3(deg_to_rad(11.0), deg_to_rad(-13.0), deg_to_rad(3.0)), 0.72)
+		_status_label.text = "Dahl's eyes lower. He cannot find the thought he was holding. Carry the memory to the counter."
 	elif action == &"deposit" and _phase == "depositing":
 		var problem: String = _economy.deposit_dahl_core_memory("evt-demo-000001")
 		if problem.is_empty():
@@ -540,6 +566,8 @@ func _reset_sandbox() -> void:
 	_economy = EconomyScript.new()
 	_phase = "await_extraction"
 	_dahl_memory.visible = true
+	if is_instance_valid(_dahl_head_pivot):
+		_dahl_head_pivot.rotation = Vector3.ZERO
 	_player.global_position = START_POSITION
 	_player.velocity = Vector3.ZERO
 	_player.rotation = Vector3.ZERO
