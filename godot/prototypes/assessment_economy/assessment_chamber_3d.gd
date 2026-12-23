@@ -5,7 +5,7 @@ extends Node3D
 const EconomyScript := preload("res://assessment_economy.gd")
 const HandScript := preload("res://memory_hand_rig.gd")
 
-const DAHL_POSITION := Vector3(-2.15, 0.0, -1.75)
+const SUBJECT_POSITION := Vector3(-2.15, 0.0, -1.75)
 const COUNTER_POSITION := Vector3(2.35, 0.0, -1.55)
 const START_POSITION := Vector3(0.0, 0.0, 5.15)
 const INTERACT_RADIUS := 2.9
@@ -19,9 +19,9 @@ var _phase := "await_extraction"
 var _player: CharacterBody3D
 var _camera: Camera3D
 var _hand_rig: Node3D
-var _dahl: Node3D
-var _dahl_head_pivot: Node3D
-var _dahl_memory: Node3D
+var _subject: Node3D
+var _subject_head_pivot: Node3D
+var _subject_memory: Node3D
 var _counter: Node3D
 var _hud: CanvasLayer
 var _wallet_label: Label
@@ -122,7 +122,7 @@ func _build_room() -> void:
 		var angle := TAU * float(i) / 8.0
 		var x := cos(angle) * 5.65
 		var z := sin(angle) * 5.65
-		_add_cylinder("PillarShaft_%02d" % i, Vector3(x, 2.35, z), 0.24, 4.7, dark_iron, false, 24)
+		_add_cylinder("PillarShaft_%02d" % i, Vector3(x, 2.35, z), 0.24, 4.7, dark_iron, true, 24)
 		_add_cylinder("PillarFoot_%02d" % i, Vector3(x, 0.22, z), 0.39, 0.24, brass, false, 32)
 		_add_cylinder("PillarCapital_%02d" % i, Vector3(x, 4.62, z), 0.36, 0.22, brass, false, 32)
 		_add_sphere("PillarLamp_%02d" % i, Vector3(x, 4.18, z), Vector3(0.075, 0.11, 0.075), _emissive(Color(0.66, 0.43, 0.20), 0.8))
@@ -149,20 +149,20 @@ func _build_room() -> void:
 
 
 func _build_characters_and_props() -> void:
-	_dahl = Node3D.new()
-	_dahl.name = "Dahl"
-	_dahl.position = DAHL_POSITION
-	_dahl.rotation.y = PI
-	add_child(_dahl)
-	_build_dahl_figure(_dahl)
+	_subject = Node3D.new()
+	_subject.name = "AssessmentSubject"
+	_subject.position = SUBJECT_POSITION
+	_subject.rotation.y = PI
+	add_child(_subject)
+	_build_assessment_subject(_subject)
 
-	_dahl_memory = _build_memory_core()
-	_dahl_memory.name = "DahlMemory"
-	_dahl_memory.position = Vector3(0.46, 1.52, -0.19)
-	_dahl.add_child(_dahl_memory)
+	_subject_memory = _build_memory_core()
+	_subject_memory.name = "AssessmentSubjectMemory"
+	_subject_memory.position = Vector3(0.46, 1.52, -0.19)
+	_subject.add_child(_subject_memory)
 
 	var dahl_light := OmniLight3D.new()
-	dahl_light.position = DAHL_POSITION + Vector3(0.45, 1.75, 0.2)
+	dahl_light.position = SUBJECT_POSITION + Vector3(0.45, 1.75, 0.2)
 	dahl_light.light_color = Color(0.89, 0.59, 0.22)
 	dahl_light.light_energy = 0.5
 	dahl_light.omni_range = 2.8
@@ -174,8 +174,8 @@ func _build_characters_and_props() -> void:
 	add_child(_counter)
 	var dark_wood := _material(Color(0.16, 0.12, 0.09), 0.78, 0.0)
 	var bronze := _material(Color(0.34, 0.24, 0.095), 0.42, 0.7)
-	_add_cylinder_to(_counter, "CounterPedestal", Vector3(0.0, 0.48, 0.0), 0.54, 0.96, dark_wood, false, 48)
-	_add_cylinder_to(_counter, "CounterTop", Vector3(0.0, 1.0, 0.0), 0.86, 0.13, bronze, false, 64)
+	_add_cylinder_to(_counter, "CounterPedestal", Vector3(0.0, 0.48, 0.0), 0.54, 0.96, dark_wood, true, 48)
+	_add_cylinder_to(_counter, "CounterTop", Vector3(0.0, 1.0, 0.0), 0.86, 0.13, bronze, true, 64)
 	_add_torus_to(_counter, "CounterRim", 0.78, 0.82, bronze, Vector3(0.0, 1.08, 0.0), true)
 	_add_cylinder_to(_counter, "LedgerWell", Vector3(0.0, 1.12, 0.0), 0.27, 0.035, _emissive(Color(0.66, 0.43, 0.18), 0.9), false, 48)
 	_add_torus_to(_counter, "LedgerSlotRing", 0.36, 0.39, bronze, Vector3(0.0, 1.15, 0.0), true)
@@ -188,42 +188,55 @@ func _build_characters_and_props() -> void:
 	add_child(terminal_light)
 
 
-func _build_dahl_figure(parent: Node3D) -> void:
+func _build_assessment_subject(parent: Node3D) -> void:
 	var coat := _material(Color(0.12, 0.15, 0.16), 0.92, 0.0)
 	var coat_light := _material(Color(0.20, 0.20, 0.18), 0.9, 0.0)
 	var skin := _material(Color(0.48, 0.33, 0.25), 0.8, 0.0)
 	var hair := _material(Color(0.07, 0.065, 0.06), 0.93, 0.0)
 	var brass := _material(Color(0.36, 0.25, 0.10), 0.44, 0.62)
 
-	_add_capsule_to(parent, "DahlBody", Vector3(0.0, 0.94, 0.0), 0.34, 1.18, coat)
-	_add_sphere_to(parent, "DahlChest", Vector3(0.0, 1.18, 0.04), Vector3(0.37, 0.38, 0.23), coat_light)
-	_add_capsule_to(parent, "DahlNeck", Vector3(0.0, 1.49, 0.02), 0.075, 0.18, skin)
+	_add_capsule_to(parent, "AssessmentSubjectBody", Vector3(0.0, 0.94, 0.0), 0.34, 1.18, coat)
+	var subject_collision := StaticBody3D.new()
+	subject_collision.name = "AssessmentSubjectCollision"
+	subject_collision.collision_layer = 1
+	subject_collision.collision_mask = 0
+	var subject_collision_shape := CollisionShape3D.new()
+	subject_collision_shape.name = "CollisionShape3D"
+	var subject_capsule := CapsuleShape3D.new()
+	subject_capsule.radius = 0.31
+	subject_capsule.height = 1.18
+	subject_collision_shape.shape = subject_capsule
+	subject_collision_shape.position = Vector3(0.0, 0.94, 0.0)
+	subject_collision.add_child(subject_collision_shape)
+	parent.add_child(subject_collision)
+	_add_sphere_to(parent, "AssessmentSubjectChest", Vector3(0.0, 1.18, 0.04), Vector3(0.37, 0.38, 0.23), coat_light)
+	_add_capsule_to(parent, "AssessmentSubjectNeck", Vector3(0.0, 1.49, 0.02), 0.075, 0.18, skin)
 
 	# Head group has its own pivot so the extraction leaves a readable physical reaction.
-	_dahl_head_pivot = Node3D.new()
-	_dahl_head_pivot.name = "DahlHeadPivot"
-	_dahl_head_pivot.position = Vector3(0.0, 1.74, 0.025)
-	parent.add_child(_dahl_head_pivot)
-	_add_sphere_to(_dahl_head_pivot, "DahlHead", Vector3.ZERO, Vector3(0.205, 0.25, 0.20), skin)
-	_add_sphere_to(_dahl_head_pivot, "DahlHair", Vector3(0.0, 0.16, 0.02), Vector3(0.215, 0.12, 0.21), hair)
-	_add_sphere_to(_dahl_head_pivot, "DahlFringe", Vector3(0.0, 0.075, -0.145), Vector3(0.19, 0.075, 0.09), hair)
+	_subject_head_pivot = Node3D.new()
+	_subject_head_pivot.name = "AssessmentSubjectHeadPivot"
+	_subject_head_pivot.position = Vector3(0.0, 1.74, 0.025)
+	parent.add_child(_subject_head_pivot)
+	_add_sphere_to(_subject_head_pivot, "AssessmentSubjectHead", Vector3.ZERO, Vector3(0.205, 0.25, 0.20), skin)
+	_add_sphere_to(_subject_head_pivot, "AssessmentSubjectHair", Vector3(0.0, 0.16, 0.02), Vector3(0.215, 0.12, 0.21), hair)
+	_add_sphere_to(_subject_head_pivot, "AssessmentSubjectFringe", Vector3(0.0, 0.075, -0.145), Vector3(0.19, 0.075, 0.09), hair)
 
 	var eye_white := _material(Color(0.74, 0.70, 0.61), 0.48, 0.0)
 	var eye_dark := _material(Color(0.045, 0.043, 0.04), 0.38, 0.0)
 	var brow_material := _material(Color(0.09, 0.075, 0.063), 0.88, 0.0)
 	var mouth_material := _material(Color(0.16, 0.09, 0.075), 0.78, 0.0)
 	for side in [-1.0, 1.0]:
-		_add_sphere_to(_dahl_head_pivot, "DahlEyeWhite_%s" % side, Vector3(side * 0.073, 0.025, -0.173), Vector3(0.029, 0.022, 0.013), eye_white)
-		_add_sphere_to(_dahl_head_pivot, "DahlPupil_%s" % side, Vector3(side * 0.073, 0.024, -0.187), Vector3(0.011, 0.014, 0.008), eye_dark)
-		_add_sphere_to(_dahl_head_pivot, "DahlBrow_%s" % side, Vector3(side * 0.073, 0.065, -0.178), Vector3(0.045, 0.009, 0.012), brow_material)
-	_add_sphere_to(_dahl_head_pivot, "DahlNose", Vector3(0.0, -0.015, -0.205), Vector3(0.028, 0.038, 0.03), skin)
-	_add_sphere_to(_dahl_head_pivot, "DahlMouth", Vector3(0.0, -0.075, -0.199), Vector3(0.046, 0.008, 0.009), mouth_material)
+		_add_sphere_to(_subject_head_pivot, "AssessmentSubjectEyeWhite_%s" % side, Vector3(side * 0.073, 0.025, -0.173), Vector3(0.029, 0.022, 0.013), eye_white)
+		_add_sphere_to(_subject_head_pivot, "AssessmentSubjectPupil_%s" % side, Vector3(side * 0.073, 0.024, -0.187), Vector3(0.011, 0.014, 0.008), eye_dark)
+		_add_sphere_to(_subject_head_pivot, "AssessmentSubjectBrow_%s" % side, Vector3(side * 0.073, 0.065, -0.178), Vector3(0.045, 0.009, 0.012), brow_material)
+	_add_sphere_to(_subject_head_pivot, "AssessmentSubjectNose", Vector3(0.0, -0.015, -0.205), Vector3(0.028, 0.038, 0.03), skin)
+	_add_sphere_to(_subject_head_pivot, "AssessmentSubjectMouth", Vector3(0.0, -0.075, -0.199), Vector3(0.046, 0.008, 0.009), mouth_material)
 
 	for side in [-1.0, 1.0]:
-		_add_capsule_to(parent, "DahlUpperArm_%s" % side, Vector3(side * 0.38, 1.16, 0.0), 0.095, 0.62, coat)
-		_add_sphere_to(parent, "DahlHand_%s" % side, Vector3(side * 0.39, 0.79, 0.02), Vector3(0.075, 0.09, 0.06), skin)
-		_add_capsule_to(parent, "DahlLeg_%s" % side, Vector3(side * 0.16, 0.36, 0.0), 0.13, 0.68, coat)
-	_add_torus_to(parent, "DahlSealPin", 0.045, 0.06, brass, Vector3(0.12, 1.31, -0.21))
+		_add_capsule_to(parent, "AssessmentSubjectUpperArm_%s" % side, Vector3(side * 0.38, 1.16, 0.0), 0.095, 0.62, coat)
+		_add_sphere_to(parent, "AssessmentSubjectHand_%s" % side, Vector3(side * 0.39, 0.79, 0.02), Vector3(0.075, 0.09, 0.06), skin)
+		_add_capsule_to(parent, "AssessmentSubjectLeg_%s" % side, Vector3(side * 0.16, 0.36, 0.0), 0.13, 0.68, coat)
+	_add_torus_to(parent, "AssessmentSubjectSealPin", 0.045, 0.06, brass, Vector3(0.12, 1.31, -0.21))
 
 
 func _build_player() -> void:
@@ -290,7 +303,7 @@ func _build_hud() -> void:
 	var account_note := _make_label(account_back, "PROTOTYPE ACCOUNT   /   NO PERSISTENT SAVE", Vector2(16, 53), Vector2(465, 18), 9, Color(0.48, 0.54, 0.56))
 	account_note.name = "AccountDisclaimer"
 
-	_status_label = _make_label(root, "The chamber is quiet. Dahl is waiting.", Vector2(180, 570), Vector2(920, 36), 16, Color(0.89, 0.85, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
+	_status_label = _make_label(root, "The assessment subject is waiting.", Vector2(180, 570), Vector2(920, 36), 16, Color(0.89, 0.85, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
 	_prompt_label = _make_label(root, "", Vector2(300, 620), Vector2(680, 28), 13, Color(0.95, 0.78, 0.45), HORIZONTAL_ALIGNMENT_CENTER)
 	var controls := _make_label(root, "WASD  MOVE     MOUSE  LOOK     E  INTERACT     ESC  CURSOR", Vector2(34, 680), Vector2(600, 18), 9, Color(0.48, 0.54, 0.57))
 	controls.name = "Controls"
@@ -300,14 +313,14 @@ func _build_hud() -> void:
 	_choice_panel.visible = false
 	var choice_title := _make_label(_choice_panel, "THE ACCOUNT IS SETTLED", Vector2(24, 18), Vector2(550, 36), 23, Color(0.91, 0.86, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
 	choice_title.name = "ChoiceTitle"
-	var choice_detail := _make_label(_choice_panel, "Six marks remain. Spend now, or keep them toward Dahl's memory.", Vector2(35, 61), Vector2(530, 36), 12, Color(0.67, 0.69, 0.68), HORIZONTAL_ALIGNMENT_CENTER)
+	var choice_detail := _make_label(_choice_panel, "Six marks remain. Spend now, or hold them in reserve.", Vector2(35, 61), Vector2(530, 36), 12, Color(0.67, 0.69, 0.68), HORIZONTAL_ALIGNMENT_CENTER)
 	choice_detail.name = "ChoiceDetail"
 	_capacity_button = _make_button(_choice_panel, "BUY CAPACITY   /   4 MARKS", Vector2(34, 112), Vector2(252, 52))
 	_capacity_button.name = "CapacityChoice"
 	_capacity_button.pressed.connect(_choose_capacity)
-	_savings_button = _make_button(_choice_panel, "SAVE TOWARD BUY-BACK", Vector2(312, 112), Vector2(252, 52))
+	_savings_button = _make_button(_choice_panel, "HOLD MARKS IN RESERVE", Vector2(312, 112), Vector2(252, 52))
 	_savings_button.name = "SavingsChoice"
-	_savings_button.pressed.connect(_choose_buyback_savings)
+	_savings_button.pressed.connect(_choose_reserve)
 
 
 func _make_label(parent: Control, text_value: String, at: Vector2, dimensions: Vector2, size: int, color: Color, alignment: int = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
@@ -361,11 +374,11 @@ func _make_button(parent: Control, caption: String, at: Vector2, dimensions: Vec
 
 func _process(delta: float) -> void:
 	_walk_clock += delta
-	if is_instance_valid(_dahl):
-		_dahl.position.y = sin(_walk_clock * 1.1) * 0.012
-	if is_instance_valid(_dahl_memory):
-		_dahl_memory.rotation.y += delta * 0.62
-		_dahl_memory.position.y = 1.52 + sin(_walk_clock * 1.5) * 0.065
+	if is_instance_valid(_subject):
+		_subject.position.y = sin(_walk_clock * 1.1) * 0.012
+	if is_instance_valid(_subject_memory):
+		_subject_memory.rotation.y += delta * 0.62
+		_subject_memory.position.y = 1.52 + sin(_walk_clock * 1.5) * 0.065
 	_update_prompt()
 
 
@@ -422,9 +435,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _interact() -> void:
-	if _phase == "await_extraction" and _distance_to(_dahl) <= INTERACT_RADIUS:
+	if _phase == "await_extraction" and _distance_to(_subject) <= INTERACT_RADIUS:
 		_phase = "extracting"
-		_status_label.text = "Dahl's grief loosens. Imara reaches for the memory."
+		_status_label.text = "The consenting subject waits for the assessment."
 		_hand_rig.call("play_extraction")
 		_refresh_hud()
 		return
@@ -460,7 +473,7 @@ func _on_hand_phase_changed(phase_name: StringName) -> void:
 		&"grasp":
 			_status_label.text = "The memory tightens between the fingers."
 		&"pull":
-			_status_label.text = "A small absence opens in Dahl's expression."
+			_status_label.text = "The memory comes free."
 		&"release":
 			_status_label.text = "The seal accepts the memory."
 		_:
@@ -470,16 +483,12 @@ func _on_hand_phase_changed(phase_name: StringName) -> void:
 func _on_hand_gesture_completed(action: StringName) -> void:
 	if action == &"extraction" and _phase == "extracting":
 		_phase = "carrying_memory"
-		_dahl_memory.visible = false
-		# Dahl's gaze drops and turns away; the absence is visible before any currency changes.
-		if is_instance_valid(_dahl_head_pivot):
-			var reaction := create_tween()
-			reaction.set_trans(Tween.TRANS_CUBIC)
-			reaction.set_ease(Tween.EASE_OUT)
-			reaction.tween_property(_dahl_head_pivot, "rotation", Vector3(deg_to_rad(11.0), deg_to_rad(-13.0), deg_to_rad(3.0)), 0.72)
-		_status_label.text = "Dahl's eyes lower. He cannot find the thought he was holding. Carry the memory to the counter."
+		_subject_memory.visible = false
+		# The clean tutorial extraction leaves its consenting subject composed.
+		# Dahl's grief consequence is a separate Ledger Row / Memory Exchange beat.
+		_status_label.text = "The consenting assessment subject remains composed. Carry the memory to the counter."
 	elif action == &"deposit" and _phase == "depositing":
-		var problem: String = _economy.deposit_dahl_core_memory("evt-demo-000001")
+		var problem: String = _economy.deposit_assessment_memory("evt-demo-000001")
 		if problem.is_empty():
 			_phase = "account_due"
 			_status_label.text = "12 marks credited. A 6-mark account is now due at the counter."
@@ -499,20 +508,20 @@ func _choose_capacity() -> void:
 		return
 	_phase = "capacity_bought"
 	_choice_panel.visible = false
-	_status_label.text = "Capacity expanded. Two marks remain. The buy-back savings path is closed for this run."
+	_status_label.text = "Capacity expanded. Two marks remain. The reserve path is closed for this run."
 	_refresh_hud()
 
 
-func _choose_buyback_savings() -> void:
+func _choose_reserve() -> void:
 	if _phase != "choice":
 		return
-	var problem: String = _economy.save_toward_buyback()
+	var problem: String = _economy.reserve_marks()
 	if not problem.is_empty():
 		_status_label.text = problem
 		return
-	_phase = "saving_toward_buyback"
+	_phase = "marks_reserved"
 	_choice_panel.visible = false
-	_status_label.text = "You kept six marks. The buy-back costs 36; thirty more marks are still needed."
+	_status_label.text = "Six marks are held in reserve. This does not unlock a buy-back; access remains story-gated."
 	_refresh_hud()
 
 
@@ -523,7 +532,7 @@ func _refresh_hud() -> void:
 	_wallet_label.text = "MARKS   %d" % int(state["wallet_marks"])
 	_account_label.text = "ACCOUNT   %d" % int(state["account_due"])
 	_capacity_label.text = "CAPACITY   %d" % int(state["capacity_slots"])
-	var objective := "Find Dahl and extract the core memory."
+	var objective := "Find the consenting assessment subject and extract the core memory."
 	match _phase:
 		"extracting":
 			objective = "EXTRACTION IN PROGRESS"
@@ -534,11 +543,11 @@ func _refresh_hud() -> void:
 		"account_due":
 			objective = "Settle the 6-mark account."
 		"choice":
-			objective = "Choose: capacity now, or save toward buy-back."
+			objective = "Choose: capacity now, or hold marks in reserve."
 		"capacity_bought":
 			objective = "Capacity increased by one slot."
-		"saving_toward_buyback":
-			objective = "6 / 36 marks saved. 30 still due."
+		"marks_reserved":
+			objective = "Marks held in reserve."
 	_objective_label.text = objective
 	_update_prompt()
 
@@ -547,15 +556,15 @@ func _update_prompt() -> void:
 	if not is_instance_valid(_prompt_label):
 		return
 	var prompt := ""
-	if _phase == "await_extraction" and _distance_to(_dahl) <= INTERACT_RADIUS:
-		prompt = "E   /   EXTRACT DAHL'S CORE MEMORY"
+	if _phase == "await_extraction" and _distance_to(_subject) <= INTERACT_RADIUS:
+		prompt = "E   /   EXTRACT CORE MEMORY FROM SUBJECT"
 	elif _phase == "carrying_memory" and _distance_to(_counter) <= INTERACT_RADIUS:
 		prompt = "E   /   DEPOSIT MEMORY"
 	elif _phase == "account_due" and _distance_to(_counter) <= INTERACT_RADIUS:
 		prompt = "E   /   SETTLE THE 6-MARK ACCOUNT"
 	elif _phase == "choice":
 		prompt = "CHOOSE ONE PATH ABOVE"
-	elif _phase == "capacity_bought" or _phase == "saving_toward_buyback":
+	elif _phase == "capacity_bought" or _phase == "marks_reserved":
 		prompt = "R   /   RESET SANDBOX"
 	_prompt_label.text = prompt
 
@@ -565,9 +574,9 @@ func _reset_sandbox() -> void:
 		_hand_rig.call("reset_pose")
 	_economy = EconomyScript.new()
 	_phase = "await_extraction"
-	_dahl_memory.visible = true
-	if is_instance_valid(_dahl_head_pivot):
-		_dahl_head_pivot.rotation = Vector3.ZERO
+	_subject_memory.visible = true
+	if is_instance_valid(_subject_head_pivot):
+		_subject_head_pivot.rotation = Vector3.ZERO
 	_player.global_position = START_POSITION
 	_player.velocity = Vector3.ZERO
 	_player.rotation = Vector3.ZERO
