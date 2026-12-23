@@ -30,16 +30,16 @@ func _run() -> void:
 	var deposit := _button(demo, "DepositButton")
 	var settle := _button(demo, "SettleButton")
 	var capacity := _button(demo, "CapacityButton")
-	var savings := _button(demo, "SavingsButton")
+	var savings := _button(demo, "ReserveButton")
 	var reset := _button(demo, "ResetButton")
 	var economy := demo.get("_economy") as EconomyScript
-	var progress := demo.find_child("BuybackProgress", true, false) as ProgressBar
+	var reserve_value := demo.find_child("ReserveValue", true, false) as Label
 
 	_check(economy != null, "screen creates its in-memory economy")
 	_check(deposit != null and settle != null and capacity != null and savings != null and reset != null,
 		"all five controls exist")
-	_check(progress != null, "buy-back progress bar exists")
-	if economy == null or deposit == null or settle == null or capacity == null or savings == null or reset == null or progress == null:
+	_check(reserve_value != null, "reserve balance label exists")
+	if economy == null or deposit == null or settle == null or capacity == null or savings == null or reset == null or reserve_value == null:
 		demo.queue_free()
 		_finish()
 		return
@@ -65,9 +65,9 @@ func _run() -> void:
 
 	savings.emit_signal("pressed")
 	var after_savings := economy.snapshot()
-	_check(after_savings["buyback_progress"] == 6 and after_savings["buyback_shortfall"] == 30,
-		"savings branch renders 6 of 36 and a 30-mark shortfall")
-	_check(is_equal_approx(progress.value, 6.0), "progress bar reflects savings")
+	_check(after_savings["reserved_marks"] == 6 and not after_savings["buyback_available"],
+		"reserve branch holds six without unlocking a buy-back")
+	_check(reserve_value.text == "MARKS IN RESERVE: 6", "reserve label reflects held marks")
 	_check(capacity.disabled and savings.disabled, "choice closes after savings decision")
 
 	reset.emit_signal("pressed")
