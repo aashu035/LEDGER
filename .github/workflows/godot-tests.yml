@@ -42,4 +42,18 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Assessment UI smoke check failed." }
 
           & $console.FullName --headless --path $sandbox --script res://chamber_selfcheck.gd
-          if ($LASTEXITCODE -ne 0) { throw "Assessment 3D chamber smoke check failed." }
+          if ($LASTEXITCODE -ne 0) { throw "Assessment 3D chamber physics smoke check failed." }
+
+          $gui = Get-ChildItem (Join-Path $env:USERPROFILE "godot") -Filter "Godot_v*_win64.exe" -File | Where-Object { $_.Name -notlike "*console*" } | Select-Object -First 1
+          if ($null -eq $gui) { throw "Godot GUI executable was not installed; visual capture cannot run." }
+          & $gui.FullName --path $sandbox --script res://chamber_visual_capture.gd
+          if ($LASTEXITCODE -ne 0) { throw "Assessment Chamber visual capture failed." }
+          if (-not (Test-Path (Join-Path $sandbox "assessment_chamber_capture.png"))) { throw "Assessment Chamber screenshot was not created." }
+
+      - name: Upload rendered chamber screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: assessment-chamber-visual-capture
+          path: godot/prototypes/assessment_economy/assessment_chamber_capture.png
+          if-no-files-found: error
+          retention-days: 7
