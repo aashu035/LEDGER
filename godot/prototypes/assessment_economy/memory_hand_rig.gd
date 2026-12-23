@@ -17,6 +17,7 @@ var _elbow: Node3D
 var _wrist: Node3D
 var _palm: Node3D
 var _finger_roots: Array[Node3D] = []
+var _finger_joints: Array[Node3D] = []
 var _thumb_root: Node3D
 var _memory_orb: MeshInstance3D
 var _gesture: Tween
@@ -104,6 +105,7 @@ func _build_finger_chain(root: Node3D, total_length: float, skin: Material, skin
 		joint.position.z = -lengths[i]
 		cursor.add_child(joint)
 		if i < lengths.size() - 1:
+			_finger_joints.append(joint)
 			cursor = joint
 		else:
 			var nail := _sphere("Nail", Vector3(0.018, 0.007, 0.026), skin_light)
@@ -250,6 +252,8 @@ func _curl_fingers(amount: float, duration: float) -> void:
 	var curl := deg_to_rad(52.0 * clampf(amount, 0.0, 1.0))
 	for finger in _finger_roots:
 		_gesture.parallel().tween_property(finger, "rotation:x", curl, duration)
+	for joint in _finger_joints:
+		_gesture.parallel().tween_property(joint, "rotation:x", curl * 0.72, duration)
 	_gesture.parallel().tween_property(
 		_thumb_root, "rotation:x",
 		lerpf(deg_to_rad(-12.0), deg_to_rad(-38.0), amount),
@@ -288,6 +292,8 @@ func reset_pose() -> void:
 		_wrist.rotation = Vector3.ZERO
 	for finger in _finger_roots:
 		finger.rotation = Vector3.ZERO
+	for joint in _finger_joints:
+		joint.rotation = Vector3.ZERO
 	if is_instance_valid(_thumb_root):
 		_thumb_root.rotation = Vector3(deg_to_rad(-12.0), deg_to_rad(-33.0), deg_to_rad(-24.0))
 	_remove_memory_orb()
