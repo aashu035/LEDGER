@@ -10,21 +10,15 @@ const ACCOUNT_DUE := 6
 const CAPACITY_SERVICE_COST := 4
 const STARTING_CAPACITY := 1
 const CAPACITY_AFTER_SERVICE := 2
-const BUYBACK_TARGET := 36
-
-const DAHL_ID := "npc.dahl_merchant"
-const DAHL_MEMORY_TAG := "grief.wife_death"
-const DAHL_MEMORY_TIER := "core"
-
 const PHASE_AWAITING_DEPOSIT := "awaiting_deposit"
 const PHASE_ACCOUNT_DUE := "account_due"
 const PHASE_CHOICE := "choice"
 const PHASE_CAPACITY_BOUGHT := "capacity_bought"
-const PHASE_SAVING_TOWARD_BUYBACK := "saving_toward_buyback"
+const PHASE_MARKS_RESERVED := "marks_reserved"
 
 const DECISION_UNDECIDED := "undecided"
 const DECISION_CAPACITY := "capacity_service"
-const DECISION_BUYBACK := "buyback_savings"
+const DECISION_RESERVE := "reserve_marks"
 
 const EVENT_ID_PATTERN := "^evt-[A-Za-z0-9_-]{1,64}$"
 
@@ -37,9 +31,10 @@ var _source_event_id := ""
 var _transactions: Array[Dictionary] = []
 
 
-## Call only after LedgerService.extract() succeeds for Dahl's declared core memory.
-## This demo records a local receipt. It does not write a "deposited" event to disk.
-func deposit_dahl_core_memory(source_event_id: String) -> String:
+## Deposit a memory after the chamber's simulated extraction has completed.
+## source_event_id is a synthetic demo token, not a real Ledger MemoryEvent ID.
+## This standalone model never calls LedgerService or writes persistent state.
+func deposit_assessment_memory(source_event_id: String) -> String:
 	if _phase != PHASE_AWAITING_DEPOSIT:
 		return "the memory deposit is not available in the current phase"
 	if source_event_id != source_event_id.strip_edges():
@@ -91,23 +86,23 @@ func buy_capacity_service() -> String:
 	return ""
 
 
-## Save instead: keep the remaining marks and expose progress toward the 36-mark
-## prototype buy-back price. The shortfall is visible; no buy-back occurs here.
-func save_toward_buyback() -> String:
+## Reserve instead: keep the remaining marks unspent for a later decision.
+## This does not unlock or price any buy-back; story access remains gated.
+func reserve_marks() -> String:
 	if _phase != PHASE_CHOICE:
 		return "choose a financial path after settling the account"
 	if _decision != DECISION_UNDECIDED:
 		return "a financial path has already been chosen"
 
-	_decision = DECISION_BUYBACK
-	_phase = PHASE_SAVING_TOWARD_BUYBACK
-	_record("committed_to_buyback_savings", 0)
+	_decision = DECISION_RESERVE
+	_phase = PHASE_MARKS_RESERVED
+	_record("marks_reserved", 0)
 	return ""
 
 
 ## A detached view. Callers cannot mutate the economy through this dictionary.
 func snapshot() -> Dictionary:
-	var progress := _wallet_marks if _decision == DECISION_BUYBACK else 0
+	var reserved := _wallet_marks if _decision == DECISION_RESERVE else 0
 	return {
 		"wallet_marks": _wallet_marks,
 		"account_due": _account_due,
@@ -117,10 +112,9 @@ func snapshot() -> Dictionary:
 		"source_event_id": _source_event_id,
 		"deposit_value": DEPOSIT_VALUE,
 		"capacity_service_cost": CAPACITY_SERVICE_COST,
-		"buyback_target": BUYBACK_TARGET,
-		"buyback_progress": progress,
-		"buyback_shortfall": maxi(0, BUYBACK_TARGET - progress),
-		"buyback_affordable": progress >= BUYBACK_TARGET,
+		"reserved_marks": reserved,
+		"buyback_available": false,
+		"buyback_gate": "story_event_required",
 	}
 
 
