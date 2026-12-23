@@ -241,8 +241,12 @@ func _attempt_blocked_approach(
 	await physics_frame
 
 	Input.action_press("move_forward")
+	var wall_contact_detected := false
 	for _frame in 120:
 		await physics_frame
+		if player.is_on_wall() or player.get_slide_collision_count() > 1:
+			wall_contact_detected = true
+			break
 	Input.action_release("move_forward")
 	for _frame in 6:
 		await physics_frame
@@ -257,8 +261,8 @@ func _attempt_blocked_approach(
 		"real movement cannot pass through %s" % label)
 	_check(horizontal_gap >= minimum_gap,
 		"%s collision keeps the player outside the obstacle" % label)
-	_check(player.get_slide_collision_count() > 0,
-		"%s approach reports a physical slide collision" % label)
+	_check(wall_contact_detected,
+		"%s approach reports a wall collision during actual movement" % label)
 
 	Input.action_release("move_forward")
 	player.velocity = Vector3.ZERO
