@@ -22,7 +22,7 @@ Source motion videos already catalogued in the project:
 - [CMU Subject 16, Trial 8 — run and quick stop](https://mocap.cs.cmu.edu/subjects/16/16_08.mpg)
 - [CMU Subject 127, Trial 23 — dive, roll and recover](https://mocap.cs.cmu.edu/subjects/127/127_23.avi)
 
-The chamber currently implements grounded CharacterBody3D movement. Its current slice does not yet include a skinned Imara body, AnimationTree, foot IK, a jump action, a roll action, or a final motion-capture retarget.
+The chamber currently implements grounded CharacterBody3D movement. Its floor, assessment subject, brass counter and pillar shafts have static collision bodies; the scene smoke test verifies their collision shapes and the player's environment collision mask. Its current slice does not yet include a skinned Imara body, AnimationTree, foot IK, a jump action, a roll action, or a final motion-capture retarget.
 
 ## Hand interaction
 
@@ -41,4 +41,5 @@ These hand gestures are procedural keyframed motions, not CMU hand mocap. The pi
 - Interrupt extraction and deposit during every phase, reset, and confirm no stale completion callback can change the economy.
 - Verify orb visibility and phase state agree after retries and resets.
 - Test interaction at the radius boundary and while moving; no extraction/deposit may occur out of range.
+- Verify the assessment subject, counter and pillar collision shapes block player movement.
 - A later final-character pass must use a skinned Imara rig and verify wrist/finger joint limits to prevent mesh collapse.
