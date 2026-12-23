@@ -6,8 +6,8 @@ extends Node3D
 signal gesture_phase_changed(phase: StringName)
 signal gesture_completed(action: StringName)
 
-const SKIN := Color(0.56, 0.39, 0.30)
-const SKIN_LIGHT := Color(0.68, 0.50, 0.40)
+const SKIN := Color(0.68, 0.50, 0.41)
+const SKIN_LIGHT := Color(0.78, 0.63, 0.53)
 const SLEEVE := Color(0.13, 0.15, 0.17)
 const CUFF := Color(0.34, 0.25, 0.13)
 const GOLD := Color(1.0, 0.61, 0.17)
@@ -37,7 +37,7 @@ func _build_rig() -> void:
 
 	_shoulder = Node3D.new()
 	_shoulder.name = "ShoulderPivot"
-	_shoulder.position = Vector3(0.42, -0.12, -0.23)
+	_shoulder.position = Vector3(0.42, 0.18, -0.23)
 	add_child(_shoulder)
 
 	var upper := _capsule("UpperArm", 0.092, 0.62, sleeve)
@@ -286,7 +286,7 @@ func reset_pose() -> void:
 		_gesture.kill()
 	_is_busy = false
 	if is_instance_valid(_shoulder):
-		_shoulder.position = Vector3(0.42, -0.12, -0.23)
+		_shoulder.position = Vector3(0.42, 0.18, -0.23)
 		_shoulder.rotation = Vector3.ZERO
 	if is_instance_valid(_elbow):
 		_elbow.rotation = Vector3.ZERO
