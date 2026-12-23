@@ -106,11 +106,11 @@ func _build_room() -> void:
 	var dark_iron := _material(Color(0.075, 0.09, 0.105), 0.62, 0.48)
 	var warm_stone := _material(Color(0.20, 0.19, 0.17), 0.82, 0.08)
 
-	_add_torus("PerimeterBrassInlay", 6.35, 6.43, brass, Vector3(0.0, 0.012, 0.0))
-	_add_torus("DaisLowerInlay", 1.96, 2.03, brass, Vector3(0.0, 0.025, -2.0))
+	_add_torus("PerimeterBrassInlay", 6.35, 6.43, brass, Vector3(0.0, 0.012, 0.0), true)
+	_add_torus("DaisLowerInlay", 1.96, 2.03, brass, Vector3(0.0, 0.025, -2.0), true)
 	_add_cylinder("AssessmentDais", Vector3(0.0, 0.16, -2.0), 2.0, 0.32, warm_stone, true, 64)
 	_add_cylinder("DaisUpperStep", Vector3(0.0, 0.37, -2.0), 1.68, 0.14, dark_iron, false, 64)
-	_add_torus("DaisGoldSeam", 1.48, 1.53, brass, Vector3(0.0, 0.45, -2.0))
+	_add_torus("DaisGoldSeam", 1.48, 1.53, brass, Vector3(0.0, 0.45, -2.0), true)
 
 	# Rounded pillars and capitals; no cube-based room proxy.
 	for i in range(8):
@@ -171,9 +171,9 @@ func _build_characters_and_props() -> void:
 	var bronze := _material(Color(0.34, 0.24, 0.095), 0.42, 0.7)
 	_add_cylinder_to(_counter, "CounterPedestal", Vector3(0.0, 0.48, 0.0), 0.54, 0.96, dark_wood, false, 48)
 	_add_cylinder_to(_counter, "CounterTop", Vector3(0.0, 1.0, 0.0), 0.86, 0.13, bronze, false, 64)
-	_add_torus_to(_counter, "CounterRim", 0.78, 0.82, bronze, Vector3(0.0, 1.08, 0.0))
+	_add_torus_to(_counter, "CounterRim", 0.78, 0.82, bronze, Vector3(0.0, 1.08, 0.0), true)
 	_add_cylinder_to(_counter, "LedgerWell", Vector3(0.0, 1.12, 0.0), 0.27, 0.035, _emissive(Color(0.66, 0.43, 0.18), 0.9), false, 48)
-	_add_torus_to(_counter, "LedgerSlotRing", 0.36, 0.39, bronze, Vector3(0.0, 1.15, 0.0))
+	_add_torus_to(_counter, "LedgerSlotRing", 0.36, 0.39, bronze, Vector3(0.0, 1.15, 0.0), true)
 
 	var terminal_light := OmniLight3D.new()
 	terminal_light.position = COUNTER_POSITION + Vector3(0.0, 1.35, 0.0)
@@ -611,11 +611,11 @@ func _add_sphere_to(parent: Node3D, node_name: String, at: Vector3, dimensions: 
 	parent.add_child(instance)
 
 
-func _add_torus(node_name: String, inner: float, outer: float, material: Material, at: Vector3) -> void:
-	_add_torus_to(self, node_name, inner, outer, material, at)
+func _add_torus(node_name: String, inner: float, outer: float, material: Material, at: Vector3, horizontal: bool = false) -> void:
+	_add_torus_to(self, node_name, inner, outer, material, at, horizontal)
 
 
-func _add_torus_to(parent: Node3D, node_name: String, inner: float, outer: float, material: Material, at: Vector3) -> void:
+func _add_torus_to(parent: Node3D, node_name: String, inner: float, outer: float, material: Material, at: Vector3, horizontal: bool = false) -> void:
 	var mesh := TorusMesh.new()
 	mesh.inner_radius = inner
 	mesh.outer_radius = outer
@@ -626,6 +626,8 @@ func _add_torus_to(parent: Node3D, node_name: String, inner: float, outer: float
 	instance.mesh = mesh
 	instance.material_override = material
 	instance.position = at
+	if horizontal:
+		instance.rotation.x = PI * 0.5
 	parent.add_child(instance)
 
 
