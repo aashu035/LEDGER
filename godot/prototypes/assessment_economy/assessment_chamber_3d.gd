@@ -32,7 +32,7 @@ var _status_label: Label
 var _prompt_label: Label
 var _choice_panel: Panel
 var _capacity_button: Button
-var _savings_button: Button
+var _reserve_button: Button
 var _mouse_captured := true
 var _walk_clock := 0.0
 
@@ -161,12 +161,12 @@ func _build_characters_and_props() -> void:
 	_subject_memory.position = Vector3(0.46, 1.52, -0.19)
 	_subject.add_child(_subject_memory)
 
-	var dahl_light := OmniLight3D.new()
-	dahl_light.position = SUBJECT_POSITION + Vector3(0.45, 1.75, 0.2)
-	dahl_light.light_color = Color(0.89, 0.59, 0.22)
-	dahl_light.light_energy = 0.5
-	dahl_light.omni_range = 2.8
-	add_child(dahl_light)
+	var subject_light := OmniLight3D.new()
+	subject_light.position = SUBJECT_POSITION + Vector3(0.45, 1.75, 0.2)
+	subject_light.light_color = Color(0.89, 0.59, 0.22)
+	subject_light.light_energy = 0.5
+	subject_light.omni_range = 2.8
+	add_child(subject_light)
 
 	_counter = Node3D.new()
 	_counter.name = "DepositCounter"
@@ -293,7 +293,7 @@ func _build_hud() -> void:
 	title.name = "Title"
 	var objective_back := _make_panel(root, Vector2(28, 54), Vector2(390, 90), Color(0.025, 0.032, 0.039, 0.68))
 	_objective_label = _make_label(objective_back, "OBJECTIVE", Vector2(16, 12), Vector2(360, 24), 17, Color(0.89, 0.86, 0.78))
-	var objective_detail := _make_label(objective_back, "Find Dahl and extract the memory he has surrendered.", Vector2(16, 43), Vector2(356, 34), 11, Color(0.64, 0.66, 0.66))
+	var objective_detail := _make_label(objective_back, "Find the consenting assessment subject and extract the surrendered core memory.", Vector2(16, 43), Vector2(356, 34), 11, Color(0.64, 0.66, 0.66))
 	objective_detail.name = "ObjectiveDetail"
 
 	var account_back := _make_panel(root, Vector2(740, 22), Vector2(510, 96), Color(0.025, 0.032, 0.039, 0.68))
@@ -318,9 +318,9 @@ func _build_hud() -> void:
 	_capacity_button = _make_button(_choice_panel, "BUY CAPACITY   /   4 MARKS", Vector2(34, 112), Vector2(252, 52))
 	_capacity_button.name = "CapacityChoice"
 	_capacity_button.pressed.connect(_choose_capacity)
-	_savings_button = _make_button(_choice_panel, "HOLD MARKS IN RESERVE", Vector2(312, 112), Vector2(252, 52))
-	_savings_button.name = "SavingsChoice"
-	_savings_button.pressed.connect(_choose_reserve)
+	_reserve_button = _make_button(_choice_panel, "HOLD MARKS IN RESERVE", Vector2(312, 112), Vector2(252, 52))
+	_reserve_button.name = "ReserveChoice"
+	_reserve_button.pressed.connect(_choose_reserve)
 
 
 func _make_label(parent: Control, text_value: String, at: Vector2, dimensions: Vector2, size: int, color: Color, alignment: int = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
