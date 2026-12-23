@@ -41,6 +41,11 @@ func _run() -> void:
 		"curved stone chamber is present")
 	_check(chamber.find_child("AssessmentDais", true, false) != null,
 		"round assessment dais is present")
+	_check(chamber.find_child("DahlEyeWhite_-1.0", true, false) != null
+		and chamber.find_child("DahlEyeWhite_1.0", true, false) != null,
+		"Dahl has readable eye features facing the player")
+	_check(chamber.find_child("DahlMouth", true, false) != null,
+		"Dahl has a visible mouth instead of a blank cutout head")
 	_check(choices != null and not choices.visible, "economic choice is hidden before account settlement")
 	_check(ProjectSettings.get_setting("autoload/LedgerService", null) == null,
 		"standalone project has no LedgerService autoload")
@@ -71,6 +76,9 @@ func _run() -> void:
 	await create_timer(2.10).timeout
 	_check(chamber.get("_phase") == "carrying_memory", "completed extraction leaves memory in hand")
 	_check(hand.find_child("HeldMemory", true, false) != null, "held memory is attached to the animated palm")
+	var dahl_head := chamber.get("_dahl_head_pivot") as Node3D
+	_check(dahl_head != null and absf(dahl_head.rotation.x) > 0.05,
+		"Dahl visibly lowers his gaze after extraction")
 
 	# Interrupt deposit after the hand starts moving. The cancelled tween must
 	# not complete a deposit callback or credit a wallet after reset.
@@ -126,6 +134,9 @@ func _run() -> void:
 	chamber.call("_reset_sandbox")
 	economy = chamber.get("_economy")
 	_check(chamber.get("_phase") == "await_extraction", "reset returns to opening phase")
+	dahl_head = chamber.get("_dahl_head_pivot") as Node3D
+	_check(dahl_head != null and dahl_head.rotation.is_zero_approx(),
+		"reset restores Dahl's original gaze")
 	_check(economy.snapshot()["wallet_marks"] == 0, "reset clears ephemeral economy state only")
 
 	player.global_position = dahl.global_position + Vector3(0.0, 0.0, 2.0)
