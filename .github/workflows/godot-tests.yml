@@ -32,3 +32,14 @@ jobs:
           if ($null -eq $console) { throw "Godot console executable was not installed." }
           $env:GODOT = $console.FullName
           ./run_tests.ps1 -All
+          if ($LASTEXITCODE -ne 0) { throw "Main LEDGER protected tests failed." }
+
+          $sandbox = Join-Path $PWD "godot/prototypes/assessment_economy"
+          & $console.FullName --headless --path $sandbox --editor --import --quit
+          if ($LASTEXITCODE -ne 0) { throw "Assessment sandbox import failed." }
+
+          & $console.FullName --headless --path $sandbox --script res://demo_selfcheck.gd
+          if ($LASTEXITCODE -ne 0) { throw "Assessment UI smoke check failed." }
+
+          & $console.FullName --headless --path $sandbox --script res://chamber_selfcheck.gd
+          if ($LASTEXITCODE -ne 0) { throw "Assessment 3D chamber smoke check failed." }
