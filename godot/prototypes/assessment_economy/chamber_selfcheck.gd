@@ -1,0 +1,147 @@
+extends SceneTree
+## Scene-level smoke runner for the first-person Assessment Chamber.
+## Waits through the actual hand tweens and uses the scene's real interaction methods.
+
+var _checks := 0
+var _failures: PackedStringArray = []
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var packed := load("res://assessment_chamber_3d.tscn") as PackedScene
+	_check(packed != null, "3D chamber scene loads")
+	if packed == null:
+		_finish()
+		return
+
+	var chamber := packed.instantiate() as Node3D
+	_check(chamber != null, "scene root is Node3D")
+	if chamber == null:
+		_finish()
+		return
+	root.add_child(chamber)
+	await process_frame
+
+	var player := chamber.get("_player") as CharacterBody3D
+	var dahl := chamber.get("_dahl") as Node3D
+	var counter := chamber.get("_counter") as Node3D
+	var hand := chamber.get("_hand_rig") as Node3D
+	var choices := chamber.get("_choice_panel") as Panel
+	var economy: Variant = chamber.get("_economy")
+
+	_check(player != null and dahl != null and counter != null, "player, Dahl and counter are built")
+	_check(hand != null and hand.find_child("Finger0", true, false) != null,
+		"first-person hand has visible articulated fingers")
+	_check(hand != null and hand.find_child("ThumbRoot", true, false) != null,
+		"thumb articulation exists")
+	_check(chamber.find_child("CurvedArchiveWall", true, false) != null,
+		"curved stone chamber is present")
+	_check(chamber.find_child("AssessmentDais", true, false) != null,
+		"round assessment dais is present")
+	_check(choices != null and not choices.visible, "economic choice is hidden before account settlement")
+	_check(ProjectSettings.get_setting("autoload/LedgerService", null) == null,
+		"standalone project has no LedgerService autoload")
+	if player == null or dahl == null or counter == null or hand == null or economy == null:
+		chamber.queue_free()
+		_finish()
+		return
+
+	# Invalid interaction from the starting position must be side-effect free.
+	chamber.call("_interact")
+	_check(chamber.get("_phase") == "await_extraction", "out-of-range interaction does not extract")
+	_check(economy.snapshot()["wallet_marks"] == 0, "invalid interaction mints no marks")
+
+	# Interrupt extraction, reset during the tween, then allow the old tween time to elapse.
+	player.global_position = dahl.global_position + Vector3(0.0, 0.0, 2.0)
+	chamber.call("_interact")
+	_check(chamber.get("_phase") == "extracting", "near Dahl starts extraction")
+	chamber.call("_reset_sandbox")
+	await create_timer(2.05).timeout
+	_check(chamber.get("_phase") == "await_extraction", "reset cancels an in-flight extraction")
+	_check(economy.snapshot()["wallet_marks"] == 0, "cancelled extraction grants no currency")
+	_check(not bool(hand.get("_is_busy")), "hand rig is released after interrupted gesture")
+
+	# Full first branch: extraction -> deposit -> settle -> save toward buy-back.
+	player.global_position = dahl.global_position + Vector3(0.0, 0.0, 2.0)
+	chamber.call("_interact")
+	await create_timer(2.10).timeout
+	_check(chamber.get("_phase") == "carrying_memory", "completed extraction leaves memory in hand")
+	_check(hand.find_child("HeldMemory", true, false) != null, "held memory is attached to the animated palm")
+
+	# Trying to deposit from too far away must not credit the wallet.
+	player.global_position = counter.global_position + Vector3(0.0, 0.0, 4.2)
+	chamber.call("_interact")
+	_check(chamber.get("_phase") == "carrying_memory", "out-of-range counter interaction is refused")
+	_check(economy.snapshot()["wallet_marks"] == 0, "out-of-range deposit mints no marks")
+
+	player.global_position = counter.global_position + Vector3(0.0, 0.0, 2.0)
+	chamber.call("_interact")
+	await create_timer(1.42).timeout
+	var after_deposit: Dictionary = economy.snapshot()
+	_check(chamber.get("_phase") == "account_due", "deposit completes before account payment")
+	_check(after_deposit["wallet_marks"] == 12 and after_deposit["account_due"] == 6,
+		"deposit credits 12 marks and leaves six due")
+	_check(hand.find_child("HeldMemory", true, false) == null, "deposit releases the held memory orb")
+
+	# A player still near Dahl cannot use the counter action out of sequence.
+	player.global_position = dahl.global_position + Vector3(0.0, 0.0, 2.0)
+	chamber.call("_interact")
+	_check(chamber.get("_phase") == "account_due", "account due cannot be bypassed at the wrong target")
+
+	player.global_position = counter.global_position + Vector3(0.0, 0.0, 2.0)
+	chamber.call("_interact")
+	_check(chamber.get("_phase") == "choice", "account payment unlocks economic choice")
+	_check(choices.visible, "choice panel becomes visible after settlement")
+	_check(economy.snapshot()["wallet_marks"] == 6 and economy.snapshot()["account_due"] == 0,
+		"account payment deducts six marks exactly once")
+	chamber.call("_choose_buyback_savings")
+	var saved: Dictionary = economy.snapshot()
+	_check(chamber.get("_phase") == "saving_toward_buyback", "savings branch commits")
+	_check(saved["buyback_progress"] == 6 and saved["buyback_shortfall"] == 30,
+		"savings branch keeps six and reports 30 remaining")
+
+	# Reset and replay using the alternate capacity path.
+	chamber.call("_reset_sandbox")
+	_check(chamber.get("_phase") == "await_extraction", "reset returns to opening phase")
+	_check(economy.snapshot()["wallet_marks"] == 0, "reset clears ephemeral economy state only")
+
+	player.global_position = dahl.global_position + Vector3(0.0, 0.0, 2.0)
+	chamber.call("_interact")
+	await create_timer(2.10).timeout
+	_check(chamber.get("_phase") == "carrying_memory", "second extraction can be performed after reset")
+	player.global_position = counter.global_position + Vector3(0.0, 0.0, 2.0)
+	chamber.call("_interact")
+	await create_timer(1.42).timeout
+	chamber.call("_interact")
+	_check(chamber.get("_phase") == "choice", "second account payment reaches choice phase")
+	chamber.call("_choose_capacity")
+	var capacity_state: Dictionary = economy.snapshot()
+	_check(chamber.get("_phase") == "capacity_bought", "capacity branch commits")
+	_check(capacity_state["wallet_marks"] == 2 and capacity_state["capacity_slots"] == 2,
+		"capacity branch spends four and adds one slot")
+	_check(not choices.visible, "choice panel closes after decision")
+
+	# Reset after a committed choice and make sure no state leaks into the next run.
+	chamber.call("_reset_sandbox")
+	_check(economy.snapshot()["wallet_marks"] == 0, "final reset clears sandbox wallet")
+	_check(chamber.get("_phase") == "await_extraction", "final reset restores opening phase")
+
+	chamber.queue_free()
+	await process_frame
+	_finish()
+
+
+func _check(condition: bool, message: String) -> void:
+	_checks += 1
+	if not condition:
+		_failures.append(message)
+
+
+func _finish() -> void:
+	for failure in _failures:
+		printerr("FAIL  " + failure)
+	print("RESULT: %d checks, %d failed" % [_checks, _failures.size()])
+	quit(0 if _failures.is_empty() and _checks > 0 else 1)
