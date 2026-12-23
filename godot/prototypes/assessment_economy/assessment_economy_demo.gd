@@ -65,7 +65,6 @@ func _build_screen() -> void:
 	content.add_child(intro)
 
 	var divider := HSeparator.new()
-	divider.add_theme_constant_override("separation", 5)
 	content.add_child(divider)
 
 	var stats := HBoxContainer.new()
@@ -202,8 +201,7 @@ func _button(parent: Control, caption: String, fill: Color) -> Button:
 	style.border_color = fill.lightened(0.18)
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(5)
-	style.set_content_margin(SIDE_LEFT, 10.0)
-	style.set_content_margin(SIDE_RIGHT, 10.0)
+	style.set_content_margin_all(10.0)
 	button.add_theme_stylebox_override("normal", style)
 	button.add_theme_color_override("font_color", Color(0.91, 0.89, 0.83))
 	button.add_theme_font_size_override("font_size", 11)
