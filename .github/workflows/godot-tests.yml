@@ -44,10 +44,8 @@ jobs:
           & $console.FullName --headless --path $sandbox --script res://chamber_selfcheck.gd
           if ($LASTEXITCODE -ne 0) { throw "Assessment 3D chamber physics smoke check failed." }
 
-          $gui = Get-ChildItem (Join-Path $env:USERPROFILE "godot") -Filter "Godot_v*_win64.exe" -File | Where-Object { $_.Name -notlike "*console*" } | Select-Object -First 1
-          if ($null -eq $gui) { throw "Godot GUI executable was not installed; visual capture cannot run." }
-          & $gui.FullName --path $sandbox --script res://chamber_visual_capture.gd
-          if ($LASTEXITCODE -ne 0) { throw "Assessment Chamber visual capture failed." }
+          & $console.FullName --audio-driver Dummy --path $sandbox --script res://chamber_visual_capture.gd --quit-after 180
+          if ($LASTEXITCODE -ne 0) { throw "Assessment Chamber rendered visual capture failed." }
           if (-not (Test-Path (Join-Path $sandbox "assessment_chamber_capture.png"))) { throw "Assessment Chamber screenshot was not created." }
 
       - name: Upload rendered chamber screenshot
