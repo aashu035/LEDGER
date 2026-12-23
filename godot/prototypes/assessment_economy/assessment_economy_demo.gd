@@ -252,7 +252,7 @@ func _on_reset_pressed() -> void:
 
 
 func _refresh() -> void:
-	var state := _economy.snapshot()
+	var state: Dictionary = _economy.snapshot()
 	_wallet_value.text = "%d MARKS" % int(state["wallet_marks"])
 	_account_value.text = "%d MARKS" % int(state["account_due"])
 	_capacity_value.text = "%d SLOT%s" % [int(state["capacity_slots"]), "" if int(state["capacity_slots"]) == 1 else "S"]
@@ -263,7 +263,7 @@ func _refresh() -> void:
 	_buyback_bar.value = float(state["buyback_progress"])
 	_deposit_button.disabled = state["phase"] != EconomyScript.PHASE_AWAITING_DEPOSIT
 	_settle_button.disabled = state["phase"] != EconomyScript.PHASE_ACCOUNT_DUE
-	var choice_open := state["phase"] == EconomyScript.PHASE_CHOICE
+	var choice_open: bool = state["phase"] == EconomyScript.PHASE_CHOICE
 	_capacity_button.disabled = not choice_open
 	_savings_button.disabled = not choice_open
 
