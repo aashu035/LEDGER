@@ -4,11 +4,11 @@ extends TestCase
 const Economy := preload("res://prototypes/assessment_economy/assessment_economy.gd")
 
 
-func make_economy() -> AssessmentEconomy:
+func make_economy() -> Economy:
 	return Economy.new() as AssessmentEconomy
 
 
-func deposit_and_settle(economy: AssessmentEconomy) -> void:
+func deposit_and_settle(economy: Economy) -> void:
 	check_eq(economy.deposit_dahl_core_memory("evt-000001"), "", "deposit accepted")
 	check_eq(economy.settle_account(), "", "account settled")
 
