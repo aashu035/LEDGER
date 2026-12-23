@@ -44,6 +44,9 @@ func _build_rig() -> void:
 	var upper := _capsule("UpperArm", 0.092, 0.62, sleeve)
 	upper.position = Vector3(0.0, -0.15, -0.09)
 	upper.rotation.x = deg_to_rad(42.0)
+	# The upper-arm sleeve sits too close to the first-person camera and becomes
+	# an oversized foreground slab; keep its pivot in the rig, but do not render it.
+	upper.visible = false
 	_shoulder.add_child(upper)
 
 	_elbow = Node3D.new()
