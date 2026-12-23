@@ -97,7 +97,7 @@ func _build_room() -> void:
 	wall_material.uv1_triplanar = true
 	wall_material.uv1_world_triplanar = true
 	wall_material.uv1_scale = Vector3(0.30, 0.30, 0.30)
-	_add_cylinder("CurvedArchiveWall", Vector3(0.0, 2.62, 0.0), 7.25, 5.25, wall_material, false, 96)
+	_add_cylinder("CurvedArchiveWall", Vector3(0.0, 2.62, 0.0), 7.25, 5.25, wall_material, false, 96, false, false)
 
 	var ceiling_material := _material(Color(0.045, 0.055, 0.064), 0.94, 0.0)
 	_add_cylinder("VaultCeiling", Vector3(0.0, 5.28, 0.0), 7.22, 0.18, ceiling_material, false, 96)
@@ -544,11 +544,11 @@ func _reset_sandbox() -> void:
 	_refresh_hud()
 
 
-func _add_cylinder(node_name: String, at: Vector3, radius: float, height: float, material: Material, collide: bool, segments: int) -> void:
-	_add_cylinder_to(self, node_name, at, radius, height, material, collide, segments)
+func _add_cylinder(node_name: String, at: Vector3, radius: float, height: float, material: Material, collide: bool, segments: int, cap_top: bool = true, cap_bottom: bool = true) -> void:
+	_add_cylinder_to(self, node_name, at, radius, height, material, collide, segments, cap_top, cap_bottom)
 
 
-func _add_cylinder_to(parent: Node3D, node_name: String, at: Vector3, radius: float, height: float, material: Material, collide: bool, segments: int) -> void:
+func _add_cylinder_to(parent: Node3D, node_name: String, at: Vector3, radius: float, height: float, material: Material, collide: bool, segments: int, cap_top: bool = true, cap_bottom: bool = true) -> void:
 	var root: Node3D
 	if collide:
 		var body := StaticBody3D.new()
@@ -570,6 +570,8 @@ func _add_cylinder_to(parent: Node3D, node_name: String, at: Vector3, radius: fl
 	mesh.bottom_radius = radius
 	mesh.height = height
 	mesh.radial_segments = segments
+	mesh.cap_top = cap_top
+	mesh.cap_bottom = cap_bottom
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.material_override = material
