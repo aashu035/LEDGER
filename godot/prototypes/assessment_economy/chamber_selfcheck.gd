@@ -26,14 +26,14 @@ func _run() -> void:
 	await process_frame
 
 	var player := chamber.get("_player") as CharacterBody3D
-	var dahl := chamber.get("_subject") as Node3D
+	var subject := chamber.get("_subject") as Node3D
 	var counter := chamber.get("_counter") as Node3D
 	var hand := chamber.get("_hand_rig") as Node3D
 	var camera := chamber.get("_camera") as Camera3D
 	var choices := chamber.get("_choice_panel") as Panel
 	var economy: Variant = chamber.get("_economy")
 
-	_check(player != null and dahl != null and counter != null, "player, Dahl and counter are built")
+	_check(player != null and subject != null and counter != null, "player, assessment subject and counter are built")
 	_check(hand != null and hand.find_child("Finger0", true, false) != null,
 		"first-person hand has visible articulated fingers")
 	_check(hand != null and hand.find_child("ThumbRoot", true, false) != null,
@@ -61,19 +61,19 @@ func _run() -> void:
 		"pillar has collision")
 	_check(player != null and (player.collision_mask & 1) != 0,
 		"player collision mask includes environment obstacles")
-	var dahl_head_for_face := chamber.get("_subject_head_pivot") as Node3D
+	var subject_head_for_face := chamber.get("_subject_head_pivot") as Node3D
 	var visible_eye_features := 0
-	if dahl_head_for_face != null:
-		for feature in dahl_head_for_face.get_children():
+	if subject_head_for_face != null:
+		for feature in subject_head_for_face.get_children():
 			if String(feature.name).begins_with("AssessmentSubjectEyeWhite_"):
 				visible_eye_features += 1
 	_check(visible_eye_features == 2, "AssessmentSubject has two readable eye features facing the player")
-	_check(dahl_head_for_face != null and dahl_head_for_face.find_child("AssessmentSubjectMouth", true, false) != null,
+	_check(subject_head_for_face != null and subject_head_for_face.find_child("AssessmentSubjectMouth", true, false) != null,
 		"AssessmentSubject has a visible mouth instead of a blank cutout head")
 	_check(choices != null and not choices.visible, "economic choice is hidden before account settlement")
 	_check(ProjectSettings.get_setting("autoload/LedgerService", null) == null,
 		"standalone project has no LedgerService autoload")
-	if player == null or dahl == null or counter == null or hand == null or economy == null:
+	if player == null or subject == null or counter == null or hand == null or economy == null:
 		chamber.queue_free()
 		_finish()
 		return
@@ -84,9 +84,9 @@ func _run() -> void:
 	_check(economy.snapshot()["wallet_marks"] == 0, "invalid interaction mints no marks")
 
 	# Interrupt extraction, reset during the tween, then allow the old tween time to elapse.
-	player.global_position = dahl.global_position + Vector3(0.0, 0.0, 2.0)
+	player.global_position = subject.global_position + Vector3(0.0, 0.0, 2.0)
 	chamber.call("_interact")
-	_check(chamber.get("_phase") == "extracting", "near Dahl starts extraction")
+	_check(chamber.get("_phase") == "extracting", "near assessment subject starts extraction")
 	chamber.call("_reset_sandbox")
 	economy = chamber.get("_economy")
 	await create_timer(2.05).timeout
@@ -94,14 +94,14 @@ func _run() -> void:
 	_check(economy.snapshot()["wallet_marks"] == 0, "cancelled extraction grants no currency")
 	_check(not bool(hand.get("_is_busy")), "hand rig is released after interrupted gesture")
 
-	# Full first branch: extraction -> deposit -> settle -> save toward buy-back.
-	player.global_position = dahl.global_position + Vector3(0.0, 0.0, 2.0)
+	# Full first branch: extraction -> deposit -> settle -> hold marks in reserve.
+	player.global_position = subject.global_position + Vector3(0.0, 0.0, 2.0)
 	chamber.call("_interact")
 	await create_timer(2.10).timeout
 	_check(chamber.get("_phase") == "carrying_memory", "completed extraction leaves memory in hand")
 	_check(hand.find_child("HeldMemory", true, false) != null, "held memory is attached to the animated palm")
-	var dahl_head := chamber.get("_subject_head_pivot") as Node3D
-	_check(dahl_head != null and dahl_head.rotation.is_zero_approx(),
+	var subject_head := chamber.get("_subject_head_pivot") as Node3D
+	_check(subject_head != null and subject_head.rotation.is_zero_approx(),
 		"clean tutorial extraction leaves the consenting subject composed")
 
 	# Interrupt deposit after the hand starts moving. The cancelled tween must
@@ -117,7 +117,7 @@ func _run() -> void:
 	_check(not bool(hand.get("_is_busy")), "hand rig is released after interrupted deposit")
 
 	# Re-extract for the valid full transaction path.
-	player.global_position = dahl.global_position + Vector3(0.0, 0.0, 2.0)
+	player.global_position = subject.global_position + Vector3(0.0, 0.0, 2.0)
 	chamber.call("_interact")
 	await create_timer(2.10).timeout
 	_check(chamber.get("_phase") == "carrying_memory", "extraction can be repeated after cancelled deposit")
@@ -137,8 +137,8 @@ func _run() -> void:
 		"deposit credits 12 marks and leaves six due")
 	_check(hand.find_child("HeldMemory", true, false) == null, "deposit releases the held memory orb")
 
-	# A player still near Dahl cannot use the counter action out of sequence.
-	player.global_position = dahl.global_position + Vector3(0.0, 0.0, 2.0)
+	# A player still near assessment subject cannot use the counter action out of sequence.
+	player.global_position = subject.global_position + Vector3(0.0, 0.0, 2.0)
 	chamber.call("_interact")
 	_check(chamber.get("_phase") == "account_due", "account due cannot be bypassed at the wrong target")
 
@@ -150,7 +150,7 @@ func _run() -> void:
 		"account payment deducts six marks exactly once")
 	chamber.call("_choose_reserve")
 	var saved: Dictionary = economy.snapshot()
-	_check(chamber.get("_phase") == "marks_reserved", "savings branch commits")
+	_check(chamber.get("_phase") == "marks_reserved", "reserve branch commits")
 	_check(saved["reserved_marks"] == 6 and not saved["buyback_available"],
 		"reserve branch holds six without unlocking buy-back")
 
@@ -158,12 +158,12 @@ func _run() -> void:
 	chamber.call("_reset_sandbox")
 	economy = chamber.get("_economy")
 	_check(chamber.get("_phase") == "await_extraction", "reset returns to opening phase")
-	dahl_head = chamber.get("_subject_head_pivot") as Node3D
-	_check(dahl_head != null and dahl_head.rotation.is_zero_approx(),
-		"reset restores Dahl's original gaze")
+	subject_head = chamber.get("_subject_head_pivot") as Node3D
+	_check(subject_head != null and subject_head.rotation.is_zero_approx(),
+		"reset restores the assessment subject's neutral pose")
 	_check(economy.snapshot()["wallet_marks"] == 0, "reset clears ephemeral economy state only")
 
-	player.global_position = dahl.global_position + Vector3(0.0, 0.0, 2.0)
+	player.global_position = subject.global_position + Vector3(0.0, 0.0, 2.0)
 	chamber.call("_interact")
 	await create_timer(2.10).timeout
 	_check(chamber.get("_phase") == "carrying_memory", "second extraction can be performed after reset")
