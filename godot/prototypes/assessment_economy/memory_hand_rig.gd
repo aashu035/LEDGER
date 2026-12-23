@@ -37,7 +37,8 @@ func _build_rig() -> void:
 
 	_shoulder = Node3D.new()
 	_shoulder.name = "ShoulderPivot"
-	_shoulder.position = Vector3(0.42, 0.18, -0.23)
+	_shoulder.position = Vector3(0.38, 0.16, -0.34)
+	_shoulder.scale = Vector3(0.68, 0.68, 0.68)
 	add_child(_shoulder)
 
 	var upper := _capsule("UpperArm", 0.092, 0.62, sleeve)
@@ -286,7 +287,8 @@ func reset_pose() -> void:
 		_gesture.kill()
 	_is_busy = false
 	if is_instance_valid(_shoulder):
-		_shoulder.position = Vector3(0.42, 0.18, -0.23)
+		_shoulder.position = Vector3(0.38, 0.16, -0.34)
+		_shoulder.scale = Vector3(0.68, 0.68, 0.68)
 		_shoulder.rotation = Vector3.ZERO
 	if is_instance_valid(_elbow):
 		_elbow.rotation = Vector3.ZERO
