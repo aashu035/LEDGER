@@ -50,10 +50,14 @@ func _run() -> void:
 		"curved stone chamber is present")
 	_check(chamber.find_child("AssessmentDais", true, false) != null,
 		"round assessment dais is present")
-	_check(chamber.find_child("DahlEyeWhite_-1.0", true, false) != null
-		and chamber.find_child("DahlEyeWhite_1.0", true, false) != null,
-		"Dahl has readable eye features facing the player")
-	_check(chamber.find_child("DahlMouth", true, false) != null,
+	var dahl_head_for_face := chamber.get("_dahl_head_pivot") as Node3D
+	var visible_eye_features := 0
+	if dahl_head_for_face != null:
+		for feature in dahl_head_for_face.get_children():
+			if String(feature.name).begins_with("DahlEyeWhite_"):
+				visible_eye_features += 1
+	_check(visible_eye_features == 2, "Dahl has two readable eye features facing the player")
+	_check(dahl_head_for_face != null and dahl_head_for_face.find_child("DahlMouth", true, false) != null,
 		"Dahl has a visible mouth instead of a blank cutout head")
 	_check(choices != null and not choices.visible, "economic choice is hidden before account settlement")
 	_check(ProjectSettings.get_setting("autoload/LedgerService", null) == null,
