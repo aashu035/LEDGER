@@ -598,6 +598,7 @@ func _add_cylinder_to(parent: Node3D, node_name: String, at: Vector3, radius: fl
 		body.collision_layer = 1
 		body.collision_mask = 0
 		var collision := CollisionShape3D.new()
+		collision.name = "CollisionShape3D"
 		var shape := CylinderShape3D.new()
 		shape.radius = radius
 		shape.height = height
