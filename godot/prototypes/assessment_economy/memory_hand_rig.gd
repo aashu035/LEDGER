@@ -37,27 +37,29 @@ func _build_rig() -> void:
 
 	_shoulder = Node3D.new()
 	_shoulder.name = "ShoulderPivot"
-	_shoulder.position = Vector3(0.42, -0.38, -0.24)
+	_shoulder.position = Vector3(0.42, -0.12, -0.23)
 	add_child(_shoulder)
 
 	var upper := _capsule("UpperArm", 0.092, 0.62, sleeve)
-	upper.position.y = -0.30
+	upper.position = Vector3(0.0, -0.15, -0.09)
+	upper.rotation.x = deg_to_rad(42.0)
 	_shoulder.add_child(upper)
 
 	_elbow = Node3D.new()
 	_elbow.name = "ElbowPivot"
-	_elbow.position.y = -0.58
+	_elbow.position = Vector3(0.0, -0.29, -0.24)
 	_shoulder.add_child(_elbow)
 	var elbow_joint := _sphere("ElbowJoint", Vector3(0.105, 0.105, 0.105), skin)
 	_elbow.add_child(elbow_joint)
 
 	var forearm := _capsule("Forearm", 0.078, 0.54, skin)
-	forearm.position.y = -0.27
+	forearm.position = Vector3(0.0, -0.12, -0.12)
+	forearm.rotation.x = deg_to_rad(45.0)
 	_elbow.add_child(forearm)
 
 	_wrist = Node3D.new()
 	_wrist.name = "WristPivot"
-	_wrist.position.y = -0.54
+	_wrist.position = Vector3(0.0, -0.24, -0.24)
 	_elbow.add_child(_wrist)
 
 	var wrist_cuff := _torus("WristSeal", 0.064, 0.079, cuff)
@@ -284,7 +286,7 @@ func reset_pose() -> void:
 		_gesture.kill()
 	_is_busy = false
 	if is_instance_valid(_shoulder):
-		_shoulder.position = Vector3(0.42, -0.38, -0.24)
+		_shoulder.position = Vector3(0.42, -0.12, -0.23)
 		_shoulder.rotation = Vector3.ZERO
 	if is_instance_valid(_elbow):
 		_elbow.rotation = Vector3.ZERO
