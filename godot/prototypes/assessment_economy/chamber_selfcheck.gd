@@ -59,6 +59,7 @@ func _run() -> void:
 	chamber.call("_interact")
 	_check(chamber.get("_phase") == "extracting", "near Dahl starts extraction")
 	chamber.call("_reset_sandbox")
+	economy = chamber.get("_economy")
 	await create_timer(2.05).timeout
 	_check(chamber.get("_phase") == "await_extraction", "reset cancels an in-flight extraction")
 	_check(economy.snapshot()["wallet_marks"] == 0, "cancelled extraction grants no currency")
@@ -105,6 +106,7 @@ func _run() -> void:
 
 	# Reset and replay using the alternate capacity path.
 	chamber.call("_reset_sandbox")
+	economy = chamber.get("_economy")
 	_check(chamber.get("_phase") == "await_extraction", "reset returns to opening phase")
 	_check(economy.snapshot()["wallet_marks"] == 0, "reset clears ephemeral economy state only")
 
@@ -126,6 +128,7 @@ func _run() -> void:
 
 	# Reset after a committed choice and make sure no state leaks into the next run.
 	chamber.call("_reset_sandbox")
+	economy = chamber.get("_economy")
 	_check(economy.snapshot()["wallet_marks"] == 0, "final reset clears sandbox wallet")
 	_check(chamber.get("_phase") == "await_extraction", "final reset restores opening phase")
 
