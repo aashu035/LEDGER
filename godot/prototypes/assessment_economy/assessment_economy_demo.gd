@@ -8,15 +8,15 @@ var _economy: EconomyScript
 var _wallet_value: Label
 var _account_value: Label
 var _capacity_value: Label
-var _buyback_value: Label
-var _buyback_bar: ProgressBar
+var _reserve_value: Label
+var _buyback_gate_label: Label
 var _phase_value: Label
 var _status_value: Label
 var _receipts_value: RichTextLabel
 var _deposit_button: Button
 var _settle_button: Button
 var _capacity_button: Button
-var _savings_button: Button
+var _reserve_button: Button
 
 
 func _ready() -> void:
@@ -85,7 +85,7 @@ func _build_screen() -> void:
 
 	var deposit_section := _section(content, "01   /   DEPOSIT THE MEMORY")
 	var deposit_note := _label(
-		"Sandbox action only: simulates a successful Dahl core-memory extraction, then credits 12 marks. No real event is written.",
+		"Sandbox action only: simulates a successful consenting assessment-memory extraction, then credits 12 marks. No real event is written.",
 		12, Color(0.63, 0.66, 0.65)
 	)
 	deposit_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -107,25 +107,20 @@ func _build_screen() -> void:
 	_capacity_button.name = "CapacityButton"
 	_capacity_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_capacity_button.pressed.connect(_on_capacity_pressed)
-	_savings_button = _button(choices, "SAVE TOWARD BUY-BACK", Color(0.20, 0.25, 0.25))
-	_savings_button.name = "SavingsButton"
-	_savings_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_savings_button.pressed.connect(_on_savings_pressed)
+	_reserve_button = _button(choices, "HOLD MARKS IN RESERVE", Color(0.20, 0.25, 0.25))
+	_reserve_button.name = "ReserveButton"
+	_reserve_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_reserve_button.pressed.connect(_on_reserve_pressed)
 
-	var buyback_row := HBoxContainer.new()
-	buyback_row.add_theme_constant_override("separation", 10)
-	content.add_child(buyback_row)
-	_buyback_value = _label("BUY-BACK  0 / 36", 11, Color(0.73, 0.68, 0.57))
-	buyback_row.add_child(_buyback_value)
-	_buyback_bar = ProgressBar.new()
-	_buyback_bar.name = "BuybackProgress"
-	_buyback_bar.min_value = 0.0
-	_buyback_bar.max_value = 36.0
-	_buyback_bar.value = 0.0
-	_buyback_bar.show_percentage = false
-	_buyback_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_buyback_bar.custom_minimum_size.y = 12.0
-	buyback_row.add_child(_buyback_bar)
+	_reserve_value = _label("MARKS IN RESERVE: 0", 11, Color(0.73, 0.68, 0.57))
+	_reserve_value.name = "ReserveValue"
+	content.add_child(_reserve_value)
+	_buyback_gate_label = _label(
+		"BUY-BACK ACCESS: STORY-GATED  /  NO PRICE OR ENTITLEMENT IN THIS PROTOTYPE",
+		10, Color(0.57, 0.60, 0.60)
+	)
+	_buyback_gate_label.name = "BuybackGate"
+	content.add_child(_buyback_gate_label)
 
 	_status_value = _label("The account is waiting. No marks have been issued.", 12, Color(0.80, 0.78, 0.70))
 	_status_value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -210,7 +205,7 @@ func _button(parent: Control, caption: String, fill: Color) -> Button:
 
 
 func _on_deposit_pressed() -> void:
-	var problem := _economy.deposit_dahl_core_memory("evt-demo-000001")
+	var problem := _economy.deposit_assessment_memory("evt-demo-000001")
 	if problem.is_empty():
 		_status_value.text = "12 marks credited. The 6-mark account is now due."
 	else:
@@ -221,7 +216,7 @@ func _on_deposit_pressed() -> void:
 func _on_settle_pressed() -> void:
 	var problem := _economy.settle_account()
 	if problem.is_empty():
-		_status_value.text = "Account settled. Six marks remain. Spend 4 on capacity, or keep all 6 toward the 36-mark buy-back."
+		_status_value.text = "Account settled. Six marks remain. Spend 4 on capacity, or hold all 6 in reserve."
 	else:
 		_status_value.text = problem
 	_refresh()
@@ -230,16 +225,16 @@ func _on_settle_pressed() -> void:
 func _on_capacity_pressed() -> void:
 	var problem := _economy.buy_capacity_service()
 	if problem.is_empty():
-		_status_value.text = "Capacity increased by one slot. Two marks remain. The savings route is closed for this run."
+		_status_value.text = "Capacity increased by one slot. Two marks remain. The reserve route is closed for this run."
 	else:
 		_status_value.text = problem
 	_refresh()
 
 
-func _on_savings_pressed() -> void:
-	var problem := _economy.save_toward_buyback()
+func _on_reserve_pressed() -> void:
+	var problem := _economy.reserve_marks()
 	if problem.is_empty():
-		_status_value.text = "You kept all six marks. That is 6/36 toward buy-back; 30 more marks are still required."
+		_status_value.text = "Six marks are held in reserve. This does not unlock a buy-back; access remains story-gated."
 	else:
 		_status_value.text = problem
 	_refresh()
@@ -257,15 +252,12 @@ func _refresh() -> void:
 	_account_value.text = "%d MARKS" % int(state["account_due"])
 	_capacity_value.text = "%d SLOT%s" % [int(state["capacity_slots"]), "" if int(state["capacity_slots"]) == 1 else "S"]
 	_phase_value.text = String(state["phase"]).replace("_", " ").to_upper()
-	_buyback_value.text = "BUY-BACK  %d / %d   ·   %d LEFT" % [
-		int(state["buyback_progress"]), int(state["buyback_target"]), int(state["buyback_shortfall"])
-	]
-	_buyback_bar.value = float(state["buyback_progress"])
+	_reserve_value.text = "MARKS IN RESERVE: %d" % int(state["reserved_marks"])
 	_deposit_button.disabled = state["phase"] != EconomyScript.PHASE_AWAITING_DEPOSIT
 	_settle_button.disabled = state["phase"] != EconomyScript.PHASE_ACCOUNT_DUE
 	var choice_open: bool = state["phase"] == EconomyScript.PHASE_CHOICE
 	_capacity_button.disabled = not choice_open
-	_savings_button.disabled = not choice_open
+	_reserve_button.disabled = not choice_open
 
 	var lines := PackedStringArray()
 	for receipt: Dictionary in _economy.transactions():
