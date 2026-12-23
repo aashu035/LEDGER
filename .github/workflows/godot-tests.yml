@@ -2,9 +2,9 @@ name: Godot 4.7.2 headless tests
 
 on:
   pull_request:
-    branches: [master]
-  push:
     branches: [master, codex/memory-echo-world-events]
+  push:
+    branches: [master, codex/memory-echo-world-events, feat/ledger-economic-pressure-demo]
 
 permissions:
   contents: read
