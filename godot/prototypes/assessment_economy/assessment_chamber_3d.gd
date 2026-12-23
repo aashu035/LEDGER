@@ -233,6 +233,7 @@ func _build_player() -> void:
 	_camera.fov = 76.0
 	_camera.near = 0.035
 	_camera.far = 48.0
+	_camera.current = true
 	head.add_child(_camera)
 
 	_hand_rig = HandScript.new() as Node3D
