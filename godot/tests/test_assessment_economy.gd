@@ -9,7 +9,7 @@ func make_economy() -> Economy:
 
 
 func deposit_and_settle(economy: Economy) -> void:
-	check_eq(economy.deposit_dahl_core_memory("evt-000001"), "", "deposit accepted")
+	check_eq(economy.deposit_assessment_memory("evt-000001"), "", "deposit accepted")
 	check_eq(economy.settle_account(), "", "account settled")
 
 
@@ -36,14 +36,14 @@ func test_rejects_malformed_source_event_ids() -> void:
 	for source_id: String in invalid_ids:
 		var economy := make_economy()
 		var before := economy.snapshot()
-		check(economy.deposit_dahl_core_memory(source_id) != "", "reject source id: %s" % var_to_str(source_id))
+		check(economy.deposit_assessment_memory(source_id) != "", "reject source id: %s" % var_to_str(source_id))
 		check_eq(economy.snapshot(), before, "invalid source id leaves state unchanged")
 		check_eq(economy.transactions().size(), 0, "invalid source id creates no receipt")
 
 
 func test_deposit_adds_exactly_twelve_marks_and_records_its_source() -> void:
 	var economy := make_economy()
-	check_eq(economy.deposit_dahl_core_memory("evt-000001"), "", "deposit succeeds")
+	check_eq(economy.deposit_assessment_memory("evt-000001"), "", "deposit succeeds")
 	var state := economy.snapshot()
 	check_eq(state["wallet_marks"], 12, "twelve marks credited once")
 	check_eq(state["account_due"], 6, "account remains due")
@@ -57,10 +57,10 @@ func test_deposit_adds_exactly_twelve_marks_and_records_its_source() -> void:
 
 func test_deposit_cannot_be_replayed_with_same_or_different_event_id() -> void:
 	var economy := make_economy()
-	check_eq(economy.deposit_dahl_core_memory("evt-000001"), "", "first deposit")
+	check_eq(economy.deposit_assessment_memory("evt-000001"), "", "first deposit")
 	var before := economy.snapshot()
-	check(economy.deposit_dahl_core_memory("evt-000001") != "", "same event cannot be deposited twice")
-	check(economy.deposit_dahl_core_memory("evt-000002") != "", "second event cannot bypass one-memory demo scope")
+	check(economy.deposit_assessment_memory("evt-000001") != "", "same event cannot be deposited twice")
+	check(economy.deposit_assessment_memory("evt-000002") != "", "second event cannot bypass one-memory demo scope")
 	check_eq(economy.snapshot(), before, "replayed deposits do not change wallet or phase")
 	check_eq(economy.transactions().size(), 1, "only first deposit is recorded")
 
@@ -75,7 +75,7 @@ func test_account_cannot_be_settled_before_a_deposit() -> void:
 
 func test_settling_account_deducts_six_and_leaves_six() -> void:
 	var economy := make_economy()
-	check_eq(economy.deposit_dahl_core_memory("evt-000001"), "", "deposit")
+	check_eq(economy.deposit_assessment_memory("evt-000001"), "", "deposit")
 	check_eq(economy.settle_account(), "", "settlement")
 	var state := economy.snapshot()
 	check_eq(state["wallet_marks"], 6, "six marks remain")
@@ -93,12 +93,12 @@ func test_account_cannot_be_paid_twice() -> void:
 	check_eq(economy.transactions().size(), 2, "no duplicate payment receipt")
 
 
-func test_capacity_or_savings_choice_is_locked_until_account_is_settled() -> void:
+func test_capacity_or_reserve_choice_is_locked_until_account_is_settled() -> void:
 	var economy := make_economy()
-	check_eq(economy.deposit_dahl_core_memory("evt-000001"), "", "deposit")
+	check_eq(economy.deposit_assessment_memory("evt-000001"), "", "deposit")
 	var before := economy.snapshot()
 	check(economy.buy_capacity_service() != "", "capacity purchase blocked while account is due")
-	check(economy.save_toward_buyback() != "", "savings choice blocked while account is due")
+	check(economy.reserve_marks() != "", "reserve choice blocked while account is due")
 	check_eq(economy.snapshot(), before, "early choices do not change state")
 	check_eq(economy.transactions().size(), 1, "no choice receipts")
 
@@ -127,44 +127,43 @@ func test_capacity_service_cannot_be_bought_twice() -> void:
 	check_eq(economy.transactions().size(), 3, "no second service receipt")
 
 
-func test_capacity_choice_cannot_also_become_buyback_savings() -> void:
+func test_capacity_choice_cannot_also_become_reserve() -> void:
 	var economy := make_economy()
 	deposit_and_settle(economy)
 	check_eq(economy.buy_capacity_service(), "", "capacity path")
 	var before := economy.snapshot()
-	check(economy.save_toward_buyback() != "", "mutually exclusive savings path refused")
+	check(economy.reserve_marks() != "", "mutually exclusive reserve path refused")
 	check_eq(economy.snapshot(), before, "no second decision is applied")
 
 
-func test_savings_choice_keeps_six_marks_toward_thirty_six_mark_buyback() -> void:
+func test_reserve_choice_does_not_unlock_buyback() -> void:
 	var economy := make_economy()
 	deposit_and_settle(economy)
-	check_eq(economy.save_toward_buyback(), "", "savings path accepted")
+	check_eq(economy.reserve_marks(), "", "reserve path accepted")
 	var state := economy.snapshot()
 	check_eq(state["wallet_marks"], 6, "unspent marks remain in wallet")
-	check_eq(state["buyback_target"], 36, "prototype buy-back target")
-	check_eq(state["buyback_progress"], 6, "six marks of progress")
-	check_eq(state["buyback_shortfall"], 30, "thirty more marks needed")
-	check_eq(state["buyback_affordable"], false, "buy-back cannot be afforded yet")
-	check_eq(state["decision"], "buyback_savings", "savings path recorded")
-	check_eq(state["phase"], "saving_toward_buyback", "savings phase")
+	check_eq(state["reserved_marks"], 6, "all six remaining marks are held in reserve")
+	check_eq(state["buyback_available"], false, "buy-back remains story-gated")
+	check_eq(state["buyback_gate"], "story_event_required", "a separate story event is required")
+	check_eq(state["decision"], "reserve_marks", "reserve decision recorded")
+	check_eq(state["phase"], "marks_reserved", "reserve phase")
 
 
-func test_savings_choice_cannot_also_buy_capacity() -> void:
+func test_reserve_choice_cannot_also_buy_capacity() -> void:
 	var economy := make_economy()
 	deposit_and_settle(economy)
-	check_eq(economy.save_toward_buyback(), "", "savings path")
+	check_eq(economy.reserve_marks(), "", "reserve path")
 	var before := economy.snapshot()
-	check(economy.buy_capacity_service() != "", "capacity purchase refused after savings choice")
-	check_eq(economy.snapshot(), before, "savings choice remains unchanged")
+	check(economy.buy_capacity_service() != "", "capacity purchase refused after reserve choice")
+	check_eq(economy.snapshot(), before, "reserve choice remains unchanged")
 
 
-func test_savings_decision_cannot_be_replayed() -> void:
+func test_reserve_decision_cannot_be_replayed() -> void:
 	var economy := make_economy()
 	deposit_and_settle(economy)
-	check_eq(economy.save_toward_buyback(), "", "first savings decision")
+	check_eq(economy.reserve_marks(), "", "first savings decision")
 	var before := economy.snapshot()
-	check(economy.save_toward_buyback() != "", "second decision refused")
+	check(economy.reserve_marks() != "", "second decision refused")
 	check_eq(economy.snapshot(), before, "no duplicate choice")
 	check_eq(economy.transactions().size(), 3, "no duplicate decision receipt")
 
@@ -196,10 +195,10 @@ func test_transaction_receipts_are_deep_copies() -> void:
 func test_rejected_actions_do_not_append_or_reorder_receipts() -> void:
 	var economy := make_economy()
 	deposit_and_settle(economy)
-	check(economy.deposit_dahl_core_memory("evt-000002") != "", "new deposit blocked")
+	check(economy.deposit_assessment_memory("evt-000002") != "", "new deposit blocked")
 	check(economy.settle_account() != "", "repeat settlement blocked")
 	var before := economy.transactions()
-	check(economy.save_toward_buyback() == "", "choose savings")
+	check(economy.reserve_marks() == "", "choose savings")
 	check(economy.buy_capacity_service() != "", "opposite branch blocked")
 	var after := economy.transactions()
 	check_eq(after.size(), 3, "only deposit, account payment and chosen path exist")
@@ -218,13 +217,13 @@ func test_random_action_order_preserves_money_and_phase_invariants() -> void:
 		var result := ""
 		match rng.randi_range(0, 4):
 			0:
-				result = economy.deposit_dahl_core_memory("evt-%06d" % (index + 1))
+				result = economy.deposit_assessment_memory("evt-%06d" % (index + 1))
 			1:
 				result = economy.settle_account()
 			2:
 				result = economy.buy_capacity_service()
 			3:
-				result = economy.save_toward_buyback()
+				result = economy.reserve_marks()
 			4:
 				result = economy.buy_capacity_service()
 		var after := economy.snapshot()
@@ -233,9 +232,12 @@ func test_random_action_order_preserves_money_and_phase_invariants() -> void:
 		check(int(after["wallet_marks"]) >= 0, "wallet never goes negative")
 		check(int(after["account_due"]) in [0, 6], "account is either open or fully settled")
 		check(int(after["capacity_slots"]) in [1, 2], "capacity remains inside demo bounds")
-		check(int(after["buyback_progress"]) >= 0 and int(after["buyback_shortfall"]) >= 0,
-			"buy-back progress and shortfall stay non-negative")
+		check(int(after["reserved_marks"]) >= 0 and int(after["reserved_marks"]) <= int(after["wallet_marks"]),
+			"reserved marks never exceed wallet balance")
+		if after["phase"] == "marks_reserved":
+			check_eq(after["reserved_marks"], after["wallet_marks"], "reserve phase holds all remaining wallet balance")
+			check_eq(after["buyback_available"], false, "reserve does not unlock buy-back")
 		if after["phase"] == "capacity_bought":
 			check_eq(after["decision"], "capacity_service", "capacity phase and decision agree")
-		if after["phase"] == "saving_toward_buyback":
-			check_eq(after["decision"], "buyback_savings", "savings phase and decision agree")
+		if after["phase"] == "marks_reserved":
+			check_eq(after["decision"], "reserve_marks", "reserve phase and decision agree")
