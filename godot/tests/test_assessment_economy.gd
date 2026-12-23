@@ -24,7 +24,7 @@ func test_starts_with_no_marks_and_a_six_mark_account() -> void:
 	check_eq(economy.transactions().size(), 0, "no receipts at start")
 
 
-func test_accepts_only_a_well_formed_extraction_event_id() -> void:
+func test_rejects_malformed_source_event_ids() -> void:
 	var invalid_ids := [
 		"",
 		"evt-",
