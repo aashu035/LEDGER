@@ -71,6 +71,7 @@ func _run() -> void:
 	_check(capacity.disabled and savings.disabled, "choice closes after savings decision")
 
 	reset.emit_signal("pressed")
+	economy = demo.get("_economy") as EconomyScript
 	var after_reset := economy.snapshot()
 	_check(after_reset["wallet_marks"] == 0 and after_reset["account_due"] == 6,
 		"reset creates a fresh sandbox state")
