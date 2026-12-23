@@ -53,13 +53,13 @@ func _build_rig() -> void:
 	_elbow.name = "ElbowPivot"
 	_elbow.position = Vector3(0.0, -0.29, -0.24)
 	_shoulder.add_child(_elbow)
-	var elbow_joint := _sphere("ElbowJoint", Vector3(0.06, 0.06, 0.06), skin)
+	var elbow_joint := _sphere("ElbowJoint", Vector3(0.028, 0.028, 0.028), skin)
 	_elbow.add_child(elbow_joint)
 
 	var forearm := _capsule("Forearm", 0.078, 0.54, skin)
 	forearm.position = Vector3(0.0, -0.12, -0.12)
 	forearm.rotation.x = deg_to_rad(45.0)
-	forearm.scale = Vector3(0.30, 0.30, 0.30)
+	forearm.scale = Vector3(0.52, 0.52, 0.52)
 	_elbow.add_child(forearm)
 
 	_wrist = Node3D.new()
