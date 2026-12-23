@@ -4,7 +4,7 @@ extends Control
 
 const EconomyScript := preload("res://assessment_economy.gd")
 
-var _economy: AssessmentEconomy
+var _economy: EconomyScript
 var _wallet_value: Label
 var _account_value: Label
 var _capacity_value: Label
@@ -20,7 +20,7 @@ var _savings_button: Button
 
 
 func _ready() -> void:
-	_economy = EconomyScript.new() as AssessmentEconomy
+	_economy = EconomyScript.new() as EconomyScript
 	_build_screen()
 	_refresh()
 
@@ -261,9 +261,9 @@ func _refresh() -> void:
 		int(state["buyback_progress"]), int(state["buyback_target"]), int(state["buyback_shortfall"])
 	]
 	_buyback_bar.value = float(state["buyback_progress"])
-	_deposit_button.disabled = state["phase"] != AssessmentEconomy.PHASE_AWAITING_DEPOSIT
-	_settle_button.disabled = state["phase"] != AssessmentEconomy.PHASE_ACCOUNT_DUE
-	var choice_open := state["phase"] == AssessmentEconomy.PHASE_CHOICE
+	_deposit_button.disabled = state["phase"] != EconomyScript.PHASE_AWAITING_DEPOSIT
+	_settle_button.disabled = state["phase"] != EconomyScript.PHASE_ACCOUNT_DUE
+	var choice_open := state["phase"] == EconomyScript.PHASE_CHOICE
 	_capacity_button.disabled = not choice_open
 	_savings_button.disabled = not choice_open
 
