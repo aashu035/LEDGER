@@ -2,7 +2,7 @@ extends Control
 ## Standalone, non-persistent sandbox for the AssessmentEconomy model.
 ## This screen simulates a prior successful extraction. It never calls LedgerService.
 
-const EconomyScript := preload("res://prototypes/assessment_economy/assessment_economy.gd")
+const EconomyScript := preload("res://assessment_economy.gd")
 
 var _economy: AssessmentEconomy
 var _wallet_value: Label
@@ -271,7 +271,7 @@ func _refresh() -> void:
 
 	var lines := PackedStringArray()
 	for receipt: Dictionary in _economy.transactions():
-		lines.append("%02d   %-30s   %d   →   %d marks" % [
+		lines.append("%02d   %s   %d   ->   %d marks" % [
 			int(receipt["sequence"]),
 			String(receipt["kind"]).replace("_", " ").to_upper(),
 			int(receipt["amount"]),
