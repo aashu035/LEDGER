@@ -5,7 +5,7 @@ const Economy := preload("res://prototypes/assessment_economy/assessment_economy
 
 
 func make_economy() -> Economy:
-	return Economy.new() as AssessmentEconomy
+	return Economy.new() as Economy
 
 
 func deposit_and_settle(economy: Economy) -> void:
