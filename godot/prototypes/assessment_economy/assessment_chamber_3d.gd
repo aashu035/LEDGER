@@ -74,8 +74,8 @@ func _build_room() -> void:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color(0.026, 0.034, 0.043)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.40, 0.43, 0.48)
-	environment.ambient_light_energy = 0.65
+	environment.ambient_light_color = Color(0.52, 0.57, 0.64)
+	environment.ambient_light_energy = 1.15
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.glow_enabled = true
 	environment.glow_intensity = 0.35
@@ -87,29 +87,29 @@ func _build_room() -> void:
 	key_light.name = "VaultSkylight"
 	key_light.rotation_degrees = Vector3(-54.0, -28.0, 0.0)
 	key_light.light_color = Color(0.65, 0.72, 0.79)
-	key_light.light_energy = 0.48
+	key_light.light_energy = 0.95
 	key_light.shadow_enabled = true
 	add_child(key_light)
 
-	var floor_material := _material(Color(0.13, 0.15, 0.17), 0.44, 0.12)
+	var floor_material := _material(Color(0.19, 0.22, 0.25), 0.44, 0.12)
 	floor_material.uv1_triplanar = true
 	floor_material.uv1_world_triplanar = true
 	floor_material.uv1_scale = Vector3(0.48, 0.48, 0.48)
 	_add_cylinder("CircularStoneFloor", Vector3(0.0, -0.18, 0.0), 7.4, 0.36, floor_material, true, 80)
 
-	var wall_material := _material(Color(0.105, 0.12, 0.14), 0.88, 0.04)
+	var wall_material := _material(Color(0.16, 0.18, 0.21), 0.88, 0.04)
 	wall_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	wall_material.uv1_triplanar = true
 	wall_material.uv1_world_triplanar = true
 	wall_material.uv1_scale = Vector3(0.30, 0.30, 0.30)
 	_add_cylinder("CurvedArchiveWall", Vector3(0.0, 2.62, 0.0), 7.25, 5.25, wall_material, false, 96, false, false)
 
-	var ceiling_material := _material(Color(0.045, 0.055, 0.064), 0.94, 0.0)
+	var ceiling_material := _material(Color(0.075, 0.085, 0.10), 0.94, 0.0)
 	_add_cylinder("VaultCeiling", Vector3(0.0, 5.28, 0.0), 7.22, 0.18, ceiling_material, false, 96)
 
 	var brass := _material(Color(0.37, 0.25, 0.095), 0.38, 0.72)
-	var dark_iron := _material(Color(0.075, 0.09, 0.105), 0.62, 0.48)
-	var warm_stone := _material(Color(0.20, 0.19, 0.17), 0.82, 0.08)
+	var dark_iron := _material(Color(0.12, 0.14, 0.16), 0.62, 0.48)
+	var warm_stone := _material(Color(0.28, 0.27, 0.24), 0.82, 0.08)
 
 	_add_torus("PerimeterBrassInlay", 6.35, 6.43, brass, Vector3(0.0, 0.012, 0.0), true)
 	_add_torus("DaisLowerInlay", 1.96, 2.03, brass, Vector3(0.0, 0.025, -2.0), true)
@@ -130,8 +130,8 @@ func _build_room() -> void:
 			var lamp := OmniLight3D.new()
 			lamp.position = Vector3(x, 4.0, z)
 			lamp.light_color = Color(0.55, 0.40, 0.22)
-			lamp.light_energy = 0.48
-			lamp.omni_range = 4.2
+			lamp.light_energy = 0.72
+			lamp.omni_range = 4.8
 			lamp.shadow_enabled = false
 			add_child(lamp)
 
@@ -143,7 +143,7 @@ func _build_room() -> void:
 	var arch_light := OmniLight3D.new()
 	arch_light.position = Vector3(0.0, 3.25, -5.85)
 	arch_light.light_color = Color(0.66, 0.42, 0.18)
-	arch_light.light_energy = 0.65
+	arch_light.light_energy = 0.9
 	arch_light.omni_range = 5.0
 	add_child(arch_light)
 
@@ -164,16 +164,16 @@ func _build_characters_and_props() -> void:
 	var subject_light := OmniLight3D.new()
 	subject_light.position = SUBJECT_POSITION + Vector3(0.45, 1.75, 0.2)
 	subject_light.light_color = Color(0.89, 0.59, 0.22)
-	subject_light.light_energy = 0.5
-	subject_light.omni_range = 2.8
+	subject_light.light_energy = 0.9
+	subject_light.omni_range = 3.5
 	add_child(subject_light)
 
 	_counter = Node3D.new()
 	_counter.name = "DepositCounter"
 	_counter.position = COUNTER_POSITION
 	add_child(_counter)
-	var dark_wood := _material(Color(0.16, 0.12, 0.09), 0.78, 0.0)
-	var bronze := _material(Color(0.34, 0.24, 0.095), 0.42, 0.7)
+	var dark_wood := _material(Color(0.21, 0.15, 0.10), 0.78, 0.0)
+	var bronze := _material(Color(0.42, 0.31, 0.14), 0.42, 0.7)
 	_add_cylinder_to(_counter, "CounterPedestal", Vector3(0.0, 0.48, 0.0), 0.54, 0.96, dark_wood, true, 48)
 	_add_cylinder_to(_counter, "CounterTop", Vector3(0.0, 1.0, 0.0), 0.86, 0.13, bronze, true, 64)
 	_add_torus_to(_counter, "CounterRim", 0.78, 0.82, bronze, Vector3(0.0, 1.08, 0.0), true)
@@ -183,8 +183,8 @@ func _build_characters_and_props() -> void:
 	var terminal_light := OmniLight3D.new()
 	terminal_light.position = COUNTER_POSITION + Vector3(0.0, 1.35, 0.0)
 	terminal_light.light_color = Color(0.78, 0.52, 0.23)
-	terminal_light.light_energy = 0.56
-	terminal_light.omni_range = 2.6
+	terminal_light.light_energy = 0.9
+	terminal_light.omni_range = 3.2
 	add_child(terminal_light)
 
 
@@ -293,7 +293,7 @@ func _build_hud() -> void:
 	title.name = "Title"
 	var objective_back := _make_panel(root, Vector2(28, 54), Vector2(390, 90), Color(0.025, 0.032, 0.039, 0.68))
 	_objective_label = _make_label(objective_back, "OBJECTIVE", Vector2(16, 12), Vector2(360, 24), 17, Color(0.89, 0.86, 0.78))
-	var objective_detail := _make_label(objective_back, "Find the consenting assessment subject and extract the surrendered core memory.", Vector2(16, 43), Vector2(356, 34), 11, Color(0.64, 0.66, 0.66))
+	var objective_detail := _make_label(objective_back, "Extract the surrendered core memory from the subject.", Vector2(16, 43), Vector2(356, 34), 11, Color(0.64, 0.66, 0.66))
 	objective_detail.name = "ObjectiveDetail"
 
 	var account_back := _make_panel(root, Vector2(740, 22), Vector2(510, 96), Color(0.025, 0.032, 0.039, 0.68))
@@ -532,7 +532,7 @@ func _refresh_hud() -> void:
 	_wallet_label.text = "MARKS   %d" % int(state["wallet_marks"])
 	_account_label.text = "ACCOUNT   %d" % int(state["account_due"])
 	_capacity_label.text = "CAPACITY   %d" % int(state["capacity_slots"])
-	var objective := "Find the consenting assessment subject and extract the core memory."
+	var objective := "Extract the core memory from the subject."
 	match _phase:
 		"extracting":
 			objective = "EXTRACTION IN PROGRESS"
