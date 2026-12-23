@@ -29,6 +29,7 @@ func _run() -> void:
 	var dahl := chamber.get("_dahl") as Node3D
 	var counter := chamber.get("_counter") as Node3D
 	var hand := chamber.get("_hand_rig") as Node3D
+	var camera := chamber.get("_camera") as Camera3D
 	var choices := chamber.get("_choice_panel") as Panel
 	var economy: Variant = chamber.get("_economy")
 
@@ -37,6 +38,14 @@ func _run() -> void:
 		"first-person hand has visible articulated fingers")
 	_check(hand != null and hand.find_child("ThumbRoot", true, false) != null,
 		"thumb articulation exists")
+	var palm := hand.find_child("Palm", true, false) as Node3D if hand != null else null
+	_check(palm != null and camera != null, "first-person hand and camera are linked")
+	if palm != null and camera != null:
+		var palm_from_camera := palm.global_position - camera.global_position
+		_check(palm_from_camera.y < -0.35 and palm_from_camera.y > -1.05,
+			"palm stays within the lower camera frame rather than below the floor")
+		_check(palm_from_camera.z < -0.55 and palm_from_camera.z > -1.2,
+			"palm remains forward of the camera, visible during idle hold")
 	_check(chamber.find_child("CurvedArchiveWall", true, false) != null,
 		"curved stone chamber is present")
 	_check(chamber.find_child("AssessmentDais", true, false) != null,
