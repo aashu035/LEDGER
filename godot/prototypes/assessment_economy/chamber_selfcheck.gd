@@ -26,7 +26,7 @@ func _run() -> void:
 	await process_frame
 
 	var player := chamber.get("_player") as CharacterBody3D
-	var dahl := chamber.get("_dahl") as Node3D
+	var dahl := chamber.get("_subject") as Node3D
 	var counter := chamber.get("_counter") as Node3D
 	var hand := chamber.get("_hand_rig") as Node3D
 	var camera := chamber.get("_camera") as Camera3D
@@ -50,15 +50,26 @@ func _run() -> void:
 		"curved stone chamber is present")
 	_check(chamber.find_child("AssessmentDais", true, false) != null,
 		"round assessment dais is present")
-	var dahl_head_for_face := chamber.get("_dahl_head_pivot") as Node3D
+	var subject_collision := chamber.find_child("AssessmentSubjectCollision", true, false) as StaticBody3D
+	var counter_collision := chamber.find_child("CounterPedestal", true, false) as StaticBody3D
+	var pillar_collision := chamber.find_child("PillarShaft_00", true, false) as StaticBody3D
+	_check(subject_collision != null and subject_collision.get_node_or_null("CollisionShape3D") is CollisionShape3D,
+		"assessment subject has collision")
+	_check(counter_collision != null and counter_collision.get_node_or_null("CollisionShape3D") is CollisionShape3D,
+		"counter has collision")
+	_check(pillar_collision != null and pillar_collision.get_node_or_null("CollisionShape3D") is CollisionShape3D,
+		"pillar has collision")
+	_check(player != null and (player.collision_mask & 1) != 0,
+		"player collision mask includes environment obstacles")
+	var dahl_head_for_face := chamber.get("_subject_head_pivot") as Node3D
 	var visible_eye_features := 0
 	if dahl_head_for_face != null:
 		for feature in dahl_head_for_face.get_children():
-			if String(feature.name).begins_with("DahlEyeWhite_"):
+			if String(feature.name).begins_with("AssessmentSubjectEyeWhite_"):
 				visible_eye_features += 1
-	_check(visible_eye_features == 2, "Dahl has two readable eye features facing the player")
-	_check(dahl_head_for_face != null and dahl_head_for_face.find_child("DahlMouth", true, false) != null,
-		"Dahl has a visible mouth instead of a blank cutout head")
+	_check(visible_eye_features == 2, "AssessmentSubject has two readable eye features facing the player")
+	_check(dahl_head_for_face != null and dahl_head_for_face.find_child("AssessmentSubjectMouth", true, false) != null,
+		"AssessmentSubject has a visible mouth instead of a blank cutout head")
 	_check(choices != null and not choices.visible, "economic choice is hidden before account settlement")
 	_check(ProjectSettings.get_setting("autoload/LedgerService", null) == null,
 		"standalone project has no LedgerService autoload")
@@ -89,9 +100,9 @@ func _run() -> void:
 	await create_timer(2.10).timeout
 	_check(chamber.get("_phase") == "carrying_memory", "completed extraction leaves memory in hand")
 	_check(hand.find_child("HeldMemory", true, false) != null, "held memory is attached to the animated palm")
-	var dahl_head := chamber.get("_dahl_head_pivot") as Node3D
-	_check(dahl_head != null and absf(dahl_head.rotation.x) > 0.05,
-		"Dahl visibly lowers his gaze after extraction")
+	var dahl_head := chamber.get("_subject_head_pivot") as Node3D
+	_check(dahl_head != null and dahl_head.rotation.is_zero_approx(),
+		"clean tutorial extraction leaves the consenting subject composed")
 
 	# Interrupt deposit after the hand starts moving. The cancelled tween must
 	# not complete a deposit callback or credit a wallet after reset.
@@ -137,17 +148,17 @@ func _run() -> void:
 	_check(choices.visible, "choice panel becomes visible after settlement")
 	_check(economy.snapshot()["wallet_marks"] == 6 and economy.snapshot()["account_due"] == 0,
 		"account payment deducts six marks exactly once")
-	chamber.call("_choose_buyback_savings")
+	chamber.call("_choose_reserve")
 	var saved: Dictionary = economy.snapshot()
-	_check(chamber.get("_phase") == "saving_toward_buyback", "savings branch commits")
-	_check(saved["buyback_progress"] == 6 and saved["buyback_shortfall"] == 30,
-		"savings branch keeps six and reports 30 remaining")
+	_check(chamber.get("_phase") == "marks_reserved", "savings branch commits")
+	_check(saved["reserved_marks"] == 6 and not saved["buyback_available"],
+		"reserve branch holds six without unlocking buy-back")
 
 	# Reset and replay using the alternate capacity path.
 	chamber.call("_reset_sandbox")
 	economy = chamber.get("_economy")
 	_check(chamber.get("_phase") == "await_extraction", "reset returns to opening phase")
-	dahl_head = chamber.get("_dahl_head_pivot") as Node3D
+	dahl_head = chamber.get("_subject_head_pivot") as Node3D
 	_check(dahl_head != null and dahl_head.rotation.is_zero_approx(),
 		"reset restores Dahl's original gaze")
 	_check(economy.snapshot()["wallet_marks"] == 0, "reset clears ephemeral economy state only")
