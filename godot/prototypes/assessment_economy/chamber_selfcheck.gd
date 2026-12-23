@@ -61,6 +61,29 @@ func _run() -> void:
 		"pillar has collision")
 	_check(player != null and (player.collision_mask & 1) != 0,
 		"player collision mask includes environment obstacles")
+
+	# Exercise the actual chamber _physics_process -> CharacterBody3D.move_and_slide path.
+	# These are physical approaches, not tree/node-presence checks.
+	if subject_collision != null and counter_collision != null and pillar_collision != null:
+		await _attempt_blocked_approach(
+			chamber, player, subject_collision,
+			subject.global_position + Vector3(0.0, 0.0, 2.15),
+			0.52, "assessment subject"
+		)
+		await _attempt_blocked_approach(
+			chamber, player, counter_collision,
+			Vector3(counter.global_position.x, 0.0, counter.global_position.z + 2.2),
+			0.70, "counter"
+		)
+		await _attempt_blocked_approach(
+			chamber, player, pillar_collision,
+			Vector3(pillar_collision.global_position.x, 0.0, pillar_collision.global_position.z + 2.0),
+			0.42, "pillar"
+		)
+	player.global_position = Vector3(0.0, 0.0, 5.15)
+	player.velocity = Vector3.ZERO
+	player.rotation = Vector3.ZERO
+	await physics_frame
 	var subject_head_for_face := chamber.get("_subject_head_pivot") as Node3D
 	var visible_eye_features := 0
 	if subject_head_for_face != null:
@@ -201,3 +224,41 @@ func _finish() -> void:
 		printerr("FAIL  " + failure)
 	print("RESULT: %d checks, %d failed" % [_checks, _failures.size()])
 	quit(0 if _failures.is_empty() and _checks > 0 else 1)
+
+
+func _attempt_blocked_approach(
+	chamber: Node3D,
+	player: CharacterBody3D,
+	obstacle: PhysicsBody3D,
+	start_position: Vector3,
+	minimum_gap: float,
+	label: String
+) -> void:
+	chamber.set_physics_process(true)
+	player.global_position = start_position
+	player.rotation = Vector3.ZERO
+	player.velocity = Vector3.ZERO
+	await physics_frame
+
+	Input.action_press("move_forward")
+	for _frame in 120:
+		await physics_frame
+	Input.action_release("move_forward")
+	for _frame in 6:
+		await physics_frame
+
+	var player_position := player.global_position
+	var obstacle_position := obstacle.global_position
+	var horizontal_gap := Vector2(
+		player_position.x - obstacle_position.x,
+		player_position.z - obstacle_position.z
+	).length()
+	_check(player_position.z > obstacle_position.z + 0.1,
+		"real movement cannot pass through %s" % label)
+	_check(horizontal_gap >= minimum_gap,
+		"%s collision keeps the player outside the obstacle" % label)
+	_check(player.get_slide_collision_count() > 0,
+		"%s approach reports a physical slide collision" % label)
+
+	Input.action_release("move_forward")
+	player.velocity = Vector3.ZERO
