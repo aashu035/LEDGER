@@ -260,11 +260,12 @@ func _curl_fingers(amount: float, duration: float) -> void:
 func _create_memory_orb() -> void:
 	if is_instance_valid(_memory_orb):
 		_memory_orb.queue_free()
-	_memory_orb = _sphere("HeldMemory", Vector3(0.075, 0.075, 0.075), _material(GOLD, 0.18, 0.35))
+	var orb_material := _material(GOLD, 0.18, 0.35)
+	orb_material.emission_enabled = true
+	orb_material.emission = GOLD
+	orb_material.emission_energy_multiplier = 2.8
+	_memory_orb = _sphere("HeldMemory", Vector3(0.075, 0.075, 0.075), orb_material)
 	_memory_orb.position = Vector3(0.0, 0.035, -0.30)
-	_memory_orb.material_override.emission_enabled = true
-	_memory_orb.material_override.emission = GOLD
-	_memory_orb.material_override.emission_energy_multiplier = 2.8
 	_palm.add_child(_memory_orb)
 
 
@@ -272,3 +273,21 @@ func _remove_memory_orb() -> void:
 	if is_instance_valid(_memory_orb):
 		_memory_orb.queue_free()
 	_memory_orb = null
+
+
+func reset_pose() -> void:
+	if is_instance_valid(_gesture) and _gesture.is_running():
+		_gesture.kill()
+	_is_busy = false
+	if is_instance_valid(_shoulder):
+		_shoulder.position = Vector3(0.42, -0.38, -0.24)
+		_shoulder.rotation = Vector3.ZERO
+	if is_instance_valid(_elbow):
+		_elbow.rotation = Vector3.ZERO
+	if is_instance_valid(_wrist):
+		_wrist.rotation = Vector3.ZERO
+	for finger in _finger_roots:
+		finger.rotation = Vector3.ZERO
+	if is_instance_valid(_thumb_root):
+		_thumb_root.rotation = Vector3(deg_to_rad(-12.0), deg_to_rad(-33.0), deg_to_rad(-24.0))
+	_remove_memory_orb()
