@@ -1,13 +1,16 @@
 # Assessment economy prototype
 
-This is a small, in-memory systems slice for the agreed economic-pressure beat.
+This is an isolated Godot sandbox for the economic-pressure beat.
+
+## Run it
+
+Open `godot/prototypes/assessment_economy/project.godot` as its own Godot project, then press **F6/F5** or use the project Play button. It has no `LedgerService` autoload and does not open the main game's save.
 
 ## Demo flow
 
-1. After a successful extraction of Dahl's `grief.wife_death` core memory, pass its event ID to `deposit_dahl_core_memory()`.
-2. The receipt credits **12 prototype marks**.
-3. The player must settle a **6-mark prototype account**.
-4. The remaining 6 marks create one mutually exclusive choice:
+1. The first button simulates a successful extraction of Dahl's `grief.wife_death` core memory and deposits it for **12 prototype marks**.
+2. Settle the **6-mark prototype account**.
+3. Choose one path:
    - buy a **4-mark capacity service**, ending with 2 marks and 2 capacity slots; or
    - keep all 6 marks toward a **36-mark prototype buy-back**, with 30 still needed.
 
@@ -15,10 +18,9 @@ These values are demo tuning only. They are not canon prices.
 
 ## Boundaries
 
-- This class does not read or write files.
-- It does not call `LedgerService`, alter the append-only event log, or change NPC projections.
-- The caller must only credit a real extraction after `LedgerService.extract()` returned success. This module checks the event-ID shape, not the save log.
-- Transaction receipts exist only in memory and disappear when the demo run ends.
-- A buy-back is not performed by this slice. The savings path shows the progress and shortfall only.
+- `assessment_economy.gd` is process-local: no file access, persistence, or calls to the main game's autoload.
+- The deposit button is explicitly a simulation. It does not extract Dahl's memory or create a real event.
+- Receipts disappear when the sandbox process ends or the Reset button is used.
+- The buy-back is not executed. This slice only shows savings progress and shortfall.
 
-The next integration step is a UI/interaction scene that calls this model and reads `snapshot()`. Do not wire it to persistent currency or the real buy-back API without an approved save/economy design.
+The model's tests live in `godot/tests/test_assessment_economy.gd` and are registered in the main project's protected test runner. The separate scene is for manual interaction review; it still needs a real Godot 4.7.2 playtest.
