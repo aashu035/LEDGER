@@ -2,9 +2,9 @@ name: Godot 4.7.2 headless tests
 
 on:
   pull_request:
-    branches: [master]
-  push:
     branches: [master, codex/memory-echo-world-events]
+  push:
+    branches: [master, codex/memory-echo-world-events, feat/ledger-economic-pressure-demo]
 
 permissions:
   contents: read
@@ -32,3 +32,26 @@ jobs:
           if ($null -eq $console) { throw "Godot console executable was not installed." }
           $env:GODOT = $console.FullName
           ./run_tests.ps1 -All
+          if ($LASTEXITCODE -ne 0) { throw "Main LEDGER protected tests failed." }
+
+          $sandbox = Join-Path $PWD "godot/prototypes/assessment_economy"
+          & $console.FullName --headless --path $sandbox --editor --import --quit
+          if ($LASTEXITCODE -ne 0) { throw "Assessment sandbox import failed." }
+
+          & $console.FullName --headless --path $sandbox --script res://demo_selfcheck.gd
+          if ($LASTEXITCODE -ne 0) { throw "Assessment UI smoke check failed." }
+
+          & $console.FullName --headless --path $sandbox --script res://chamber_selfcheck.gd
+          if ($LASTEXITCODE -ne 0) { throw "Assessment 3D chamber physics smoke check failed." }
+
+          & $console.FullName --audio-driver Dummy --path $sandbox --script res://chamber_visual_capture.gd --quit-after 180
+          if ($LASTEXITCODE -ne 0) { throw "Assessment Chamber rendered visual capture failed." }
+          if (-not (Test-Path (Join-Path $sandbox "assessment_chamber_capture.png"))) { throw "Assessment Chamber screenshot was not created." }
+
+      - name: Upload rendered chamber screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: assessment-chamber-visual-capture
+          path: godot/prototypes/assessment_economy/assessment_chamber_capture.png
+          if-no-files-found: error
+          retention-days: 7
