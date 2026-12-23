@@ -1,4 +1,6 @@
 extends SceneTree
+
+const EconomyScript := preload("res://assessment_economy.gd")
 ## Manual/CI smoke runner for the standalone sandbox project.
 ## This project has no autoloads and never opens the main game's save.
 
@@ -30,7 +32,7 @@ func _run() -> void:
 	var capacity := _button(demo, "CapacityButton")
 	var savings := _button(demo, "SavingsButton")
 	var reset := _button(demo, "ResetButton")
-	var economy := demo.get("_economy") as AssessmentEconomy
+	var economy := demo.get("_economy") as EconomyScript
 	var progress := demo.find_child("BuybackProgress", true, false) as ProgressBar
 
 	_check(economy != null, "screen creates its in-memory economy")
