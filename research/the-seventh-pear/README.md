@@ -2,6 +2,14 @@
 
 Prepared for Aashu. This folder is a design study. It does not require editing the LEDGER checkout. There are no player data from new playtests. The evidence consists of historical sources, selected published reviews, analysis scripts, a source audit and proposed exercises. The study adds no canon. The workbook routes remain unrun until separately observed.
 
+## Play the follow-up
+
+[**The Seventh Pear · playable chapter**](Studio/Pear/README.md) follows Imara from an inspection to a public hearing, a private sale and a later visit. Try it before reading the study if you want to make the decisions blind. The original isolated bench remains available below.
+
+[![The market on Ledger Row](Studio/Pear/cover.png)](Studio/Pear/README.md)
+
+The [new review analysis](Evidence/recognition.md) examines which people could plausibly identify the player. The [verification notes](Studio/Verification.md#the-playable-chapter) distinguish simulated paths from human evidence.
+
 ## Read or run
 
 | Start here | What it contains |
@@ -30,7 +38,7 @@ The five-page rehearsal PDF supports a facilitated version. Hand over only page 
 
 ## Reproduction
 
-Run the following with Python 3.10 or newer from Replication. No third-party packages are needed for the evidence scripts. The first four commands require public access to the pinned GitHub files. Write to fresh output names to preserve reference results.
+Run the following with Python 3.10 or newer from Replication. The archive and measurement scripts use the Python standard library. The chapter browser test requires Playwright and Chromium. The first four commands require public access to the pinned GitHub files. Write to fresh output names to preserve reference results.
 
 ```
 python measure.py > new-results.csv
