@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>The Seventh Pear · LEDGER</title>
+  <link rel="stylesheet" href="chapter.css">
+</head>
+<body>
+  <div id="backdrop" aria-hidden="true">
+    <img src="art/market.png" id="market" class="visible" alt="">
+    <img src="art/night.png" id="night" alt="">
+    <img src="art/hearing.png" id="hearing" alt="">
+    <img src="art/bench.png" id="bench" alt="">
+    <img src="art/imara.png" id="imara" alt="">
+  </div>
+  <div class="stage">
+    <header>
+      <div class="brand"><svg aria-hidden="true" width="30" height="39" viewBox="0 0 30 39"><path d="m15 2 13 17-13 18L2 19Z M15 9v20M5 15h20M9 15l-4 8h8l-4-8m12 0-4 8h8l-4-8" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>LEDGER</div>
+      <div id="place"></div>
+      <nav>
+        <button id="sound" aria-label="Rain and sound effects" aria-pressed="false">
+          <svg width="21" height="21" aria-hidden="true" viewBox="0 0 22 22"><path d="M2 8h4l5-4v14l-5-4H2zM15 8q3 3 0 6M18 5q6 6 0 12"/><path id="slash" d="M3 2l17 18"/></svg><span>Sound off</span>
+        </button>
+        <button id="open" aria-label="Open field book" aria-haspopup="dialog">
+          <svg width="20" height="22" aria-hidden="true" viewBox="0 0 20 22"><path d="M3 2h14v18H3zm4 0v18m3-14h4m-4 4h4"/></svg>Field book
+        </button>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <div class="label" id="label"></div>
+        <h1 id="title" tabindex="-1"></h1>
+        <div id="narrative"></div>
+        <div id="hint"></div>
+      </article>
+      <div id="instrument" hidden>
+        <div class="heading"><span>Equal arms</span><span id="level"></span></div>
+        <svg viewBox="0 0 580 304" aria-hidden="true">
+<defs>
+<linearGradient id="brass" x2="0%" y2="100%"><stop stop-color="#fff1b4"/><stop offset=".43" stop-color="#c3a061"/><stop offset="1" stop-color="#765733"/></linearGradient>
+<linearGradient id="sack"><stop stop-color="#78634e"/><stop offset=".5" stop-color="#c2a375"/><stop offset="1" stop-color="#907859"/></linearGradient>
+<pattern id="guide" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 0H24V24" stroke="#c7d3b9" opacity=".08" fill="none"/></pattern>
+<pattern id="knurl" width="4" height="6" patternUnits="userSpaceOnUse"><path d="M1 0V6" stroke="#694023"/></pattern>
+<g id="b"><path d="M-37 0Q-48-27-11-55L-17-70Q0-65 17-70L11-55Q48-27 37 0Z" fill="url(#sack)" stroke="#c5ad84"/><path d="M-14-56H14M-14-53H14" stroke="#553b2b" stroke-width="2"/><circle cx="4" cy="-51" r="6" fill="#993c29"/><text y="-13" text-anchor="middle" fill="#281f14" font-family="Georgia" font-size="17">600</text></g>
+<g id="w"><path d="M-33 0V-36Q-33-43-10-43V-50H-15V-59H15V-50H10V-43Q33-43 33-36V0Z" fill="url(#brass)" stroke="#e1be83"/><text y="-12" font-size="17" fill="#372615" font-family="Georgia" text-anchor="middle">600</text></g>
+<g id="r"><rect x="-27" y="-36" width="54" height="36" rx="2" fill="#91b6ae"/><path d="M-27-28H27M-27-5H27" stroke="#395750"/><text y="-11" font-size="14" text-anchor="middle" fill="#112e29">REF</text></g>
+<g id="pan"><path d="M0 0L-57 130H57L0 0" class="edge" stroke-width="2"/><path d="M-64 130Q0 172 64 130Z" fill="url(#brass)"/><circle r="6" fill="#f5d997"/></g></defs>
+<rect width="580" height="304" fill="url(#guide)"/>
+<path d="M283 78L275 246H305L297 78Z" fill="url(#brass)"/><path d="M258 254H322M241 261H339" stroke="#b59562" stroke-width="7"/>
+<path d="M245 50Q290 19 335 50" class="edge"/><path d="M290 24V41M266 32L270 43M314 32L310 43" stroke="#d7b97d" stroke-width="2"/>
+<path d="M46 82H534" stroke="#79968d" stroke-dasharray="4 7"/>
+<g id="beam" class="arm"><path d="M114 78L290 71L466 78V86L290 92L114 86Z" fill="url(#brass)"/><path d="M287 75L290 28L293 75" fill="#ffe1ae"/><circle cx="290" cy="82" r="10" fill="#162d2c" stroke="#fbda9e" stroke-width="3"/></g>
+<g id="lp" class="arm"><use href="#pan"/><use id="left" y="130"/></g>
+<g id="rp" class="arm"><use href="#pan"/><g id="fitting"><rect x="-13" y="12" width="26" height="13" fill="#d09555" rx="2"/><rect x="-13" y="12" width="26" height="13" fill="url(#knurl)"/></g><use id="right" y="130"/></g>
+<text class="minor" id="ll" x="114" y="289" text-anchor="middle"></text><text class="minor" id="rr" x="466" y="289" text-anchor="middle"></text>
+</svg>
+        <div id="loadInfo"></div>
+      </div>
+      <div id="ticket" hidden></div>
+      <section id="actions" aria-label="Your choices"></section>
+    </main>
+    <footer><span id="time"></span><span id="status"></span></footer>
+  </div>
+  <dialog id="book" aria-labelledby="bookTitle">
+    <div class="dialogHead"><h2 id="bookTitle">Field book</h2><button id="dismiss" aria-label="Close field book">×</button></div>
+    <div id="bookText"></div>
+    <div class="tools">
+      <button id="export">Save record</button>
+      <button id="restart">Start over</button>
+    </div>
+    <div id="check" hidden>
+      <p>Discard this run and begin again?</p>
+      <div class="tools"><button id="keep">Keep playing</button><button id="reset">Discard run</button></div>
+    </div>
+  </dialog>
+  <div class="sr" id="spoken" role="status"></div>
+  <noscript>Open this chapter with JavaScript enabled. The printed rehearsal is also available.</noscript>
+  <script src="case.js"></script>
+  <script src="story.js"></script>
+  <script src="chapter.js"></script>
+</body>
+</html>
