@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LEDGER · The City Measure</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172c2b;background:#eae3d4;font:16px/1.48 Arial,sans-serif}button,select{font:inherit;cursor:pointer;color:inherit;border:1px solid #acaa97;background:#fffdf630;padding:10px 13px;border-radius:4px;text-align:left;min-height:44px}button:hover,button:focus-visible,select:focus-visible{background:#e6d1af;outline:2px solid #9b5c30}button[disabled]{cursor:default;opacity:.45}button.sel,.primary{background:#235c54;color:#fff9ee;border-color:#235c54}button.sel:hover,.primary:hover{background:#133833}p,h1,h2,h3{margin:0}h1,h2,h3{font-family:Georgia,serif;font-weight:400}h1{font-size:clamp(33px,5vw,60px);letter-spacing:-.04em;line-height:1.06}h2{font-size:27px;line-height:1.1}h3{font-size:22px;margin:12px 0 7px}header,main,footer{max-width:1120px;width:94%;margin:auto}header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}header{border-bottom:1px solid #a15130;padding:16px 0}footer{font-size:13px;color:#475c58;padding:15px 0 28px}.cap{font:bold 11px/1.5 Arial;letter-spacing:.17em;text-transform:uppercase;color:#8d3b22}.quiet{font-size:14px;color:#4d625c}.intro{margin:22px 0;display:flex;gap:24px;justify-content:space-between;align-items:center}.intro p{max-width:490px}.grid{display:grid;grid-template-columns:1.43fr 1fr;gap:18px;align-items:start}.frame{background:radial-gradient(ellipse at 52% 22%,#234340,#102525 73%);color:#f6efd8;border-radius:7px;overflow:hidden}.frame .cap{color:#dec18b}.instrument{padding:20px 22px 0}.bg{fill:#122926}.minor{fill:#a2c9bc;font:bold 13px Arial;letter-spacing:2px}.digits{font:20px Georgia;fill:#f2dbb2}.edge{stroke:#c59c62;stroke-width:3;fill:none;stroke-linejoin:round;stroke-linecap:round}.arm{transition:transform .65s cubic-bezier(.2,.85,.24,1.2)}svg{width:100%;display:block}#reading{font:24px Georgia;color:#ffdb9a}.live{padding:15px 23px 18px;border-top:1px solid #48615a;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}.report{padding:18px 22px;background:#244441;min-height:100px;color:#fbf6eb}.controls,.paper{background:#faf6ec;padding:22px;border-radius:7px;box-shadow:0 1px 3px #23413a1c}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.actions button{font-size:15px}.wide{width:100%;text-align:center;margin-top:12px}details{margin-top:13px}summary{cursor:pointer;font-weight:bold;color:#7c422c}#log{max-height:184px;overflow-y:auto;padding-left:26px}li{margin:7px 0}.paper{margin:15px 0}.paper p,.controls p{margin:8px 0}.desk{border-top:1px solid #c4b9a2;margin-top:18px;padding-top:14px}.line{border-top:1px solid #cdc4b1;margin-top:14px;padding-top:13px}label{font-weight:600;font-size:14px;display:block;margin:12px 0 4px}select{width:100%;display:block;font-size:15px;background:#fffbf4}#file{display:none}#file.open{display:block}.answer{border-left:3px solid #b97547;padding-left:17px;margin:20px 0}.pill{font-size:13px;font-weight:bold;border:1px solid #af9e82;padding:6px 12px;border-radius:20px;white-space:nowrap}.hide{display:none!important}.status{font-size:14px}a{color:#235c54}#helpResult{margin-top:8px}#turn{font-variant-numeric:tabular-nums}#next{margin-top:12px}.link{font-size:14px;text-decoration:underline;background:none;border:0}button:focus-visible,summary:focus-visible{outline:3px solid #b57940;outline-offset:2px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.intro{display:block;margin:16px 0}.intro p{margin-top:12px;max-width:none}footer{align-items:flex-start}.controls,.paper{padding:17px}.instrument{padding:13px 13px 0}.report,.live{padding:13px 16px}.report{min-height:0}.live{gap:3px}#reading{font-size:21px}.cap{letter-spacing:.11em;font-size:10px}header{padding:11px 0}}@media(prefers-reduced-motion:reduce){.arm{transition:none}}@media print{.row,button,footer{display:none}body{background:white}.paper{box-shadow:none}}
+.float{display:none}@media(max-width:800px){.float.active{display:block;position:sticky;top:4px;background:#183c37;font-size:14px;line-height:1.4;padding:10px 12px;border-radius:4px;z-index:3;box-shadow:0px 3px 10px #092b2922;margin-bottom:9px;color:#fffaeb}.float strong{color:#ffdba3;display:block}.actions button{scroll-margin-top:148px}}.asst{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}</style></head><body>
+<header><span class="cap">LEDGER &nbsp; / &nbsp; Assessor’s Quarter</span><span id="turn" class="pill">Inspection 1 of 3</span></header>
+<main>
+<section class="intro"><h1>The City Measure</h1><p id="brief">A sealed bag marked 600 g faces a certified 600 g weight. The city wants to fine the seller eight marks. What can you prove before you sign?</p></section>
+<section id="lab" class="grid">
+<div>
+<div class="frame"><div class="instrument"><div class="cap">Inspection bench &nbsp; • &nbsp; Equal arms</div>
+<svg viewBox="0 0 580 304" aria-hidden="true">
+<defs>
+<linearGradient id="brass" x2="0%" y2="100%"><stop stop-color="#fff1b4"/><stop offset=".43" stop-color="#c3a061"/><stop offset="1" stop-color="#765733"/></linearGradient>
+<linearGradient id="sack"><stop stop-color="#78634e"/><stop offset=".5" stop-color="#c2a375"/><stop offset="1" stop-color="#907859"/></linearGradient>
+<pattern id="guide" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 0H24V24" stroke="#c7d3b9" opacity=".08" fill="none"/></pattern>
+<pattern id="knurl" width="4" height="6" patternUnits="userSpaceOnUse"><path d="M1 0V6" stroke="#694023"/></pattern>
+<g id="b"><path d="M-37 0Q-48-27-11-55L-17-70Q0-65 17-70L11-55Q48-27 37 0Z" fill="url(#sack)" stroke="#c5ad84"/><path d="M-14-56H14M-14-53H14" stroke="#553b2b" stroke-width="2"/><circle cx="4" cy="-51" r="6" fill="#993c29"/><text y="-13" text-anchor="middle" fill="#281f14" font-family="Georgia" font-size="17">600</text></g>
+<g id="w"><path d="M-33 0V-36Q-33-43-10-43V-50H-15V-59H15V-50H10V-43Q33-43 33-36V0Z" fill="url(#brass)" stroke="#e1be83"/><text y="-12" font-size="17" fill="#372615" font-family="Georgia" text-anchor="middle">600</text></g>
+<g id="r"><rect x="-27" y="-36" width="54" height="36" rx="2" fill="#91b6ae"/><path d="M-27-28H27M-27-5H27" stroke="#395750"/><text y="-11" font-size="14" text-anchor="middle" fill="#112e29">REF</text></g>
+<g id="pan"><path d="M0 0L-57 130H57L0 0" class="edge" stroke-width="2"/><path d="M-64 130Q0 172 64 130Z" fill="url(#brass)"/><circle r="6" fill="#f5d997"/></g></defs>
+<rect width="580" height="304" fill="url(#guide)"/>
+<path d="M283 78L275 246H305L297 78Z" fill="url(#brass)"/><path d="M258 254H322M241 261H339" stroke="#b59562" stroke-width="7"/>
+<path d="M245 50Q290 19 335 50" class="edge"/><path d="M290 24V41M266 32L270 43M314 32L310 43" stroke="#d7b97d" stroke-width="2"/>
+<path d="M46 82H534" stroke="#79968d" stroke-dasharray="4 7"/>
+<g id="beam" class="arm"><path d="M114 78L290 71L466 78V86L290 92L114 86Z" fill="url(#brass)"/><path d="M287 75L290 28L293 75" fill="#ffe1ae"/><circle cx="290" cy="82" r="10" fill="#162d2c" stroke="#fbda9e" stroke-width="3"/></g>
+<g id="lp" class="arm"><use href="#pan"/><use id="left" y="130"/></g>
+<g id="rp" class="arm"><use href="#pan"/><g id="fitting"><rect x="-13" y="12" width="26" height="13" fill="#d09555" rx="2"/><rect x="-13" y="12" width="26" height="13" fill="url(#knurl)"/></g><use id="right" y="130"/></g>
+<text class="minor" id="ll" x="114" y="289" text-anchor="middle"></text><text class="minor" id="rr" x="466" y="289" text-anchor="middle"></text>
+</svg></div><div class="live"><span class="cap">Settled difference</span><span id="reading"></span></div>
+<div class="report" role="status" aria-live="polite" id="report"></div></div>
+<details class="paper" id="history"><summary id="historyTitle">Bench notes</summary><ol id="log"></ol></details>
+</div>
+<section class="controls"><div class="float" id="repeat" aria-hidden="true"><strong id="briefRd"></strong><span id="briefNote"></span></div><div class="cap">Field study &nbsp; / &nbsp; No timer</div><h2>Test the charge</h2>
+<p class="quiet">Predict which side will fall, then try a move. The sleeve stays on the right hanger until you remove it.</p>
+<div class="actions" id="moves">
+<button data-a="swap">Swap loads</button><button data-a="empty">Empty both pans</button>
+<button data-a="original">Reload bag &amp; weight</button><button data-a="pair">Matched weights</button>
+<button data-a="toggle" id="sleeve">Remove sleeve</button><button data-a="seal">Check the seal</button>
+<button data-a="touch">Read the memory</button><button data-a="custody">Ask who had access</button>
+<button data-a="verify">Independent check</button><button data-a="hint">Request a hint</button>
+</div>
+<div class="desk"><p class="quiet">You can file an uncertain finding. Each inspection is a separate case.</p>
+<button class="wide primary" id="startFile" aria-expanded="false" aria-controls="file">Make a finding</button>
+<form id="file"><label for="finding">What does the evidence support?</label>
+<select required id="finding"><option value="">Choose a finding</option><option value="unknown">There is still uncertainty</option><option value="short">The bag itself is short</option><option value="load">The sleeve adds weight</option><option value="offset">The scale has a persistent bias</option></select>
+<label for="person">Do you name anyone as responsible?</label>
+<select required id="person"><option value="">Choose a statement</option><option value="unknown">I cannot establish who did it</option><option value="inspector">The inspector did it</option><option value="worker">The other worker did it</option></select>
+<button class="primary wide" type="submit" id="next">File &amp; continue</button></form></div>
+</section></section>
+<section id="review" class="paper hide"><h2 tabindex="-1" id="endTitle">The clerk’s book</h2><div id="answers"></div><div class="row"><button id="again" class="primary">New inspection order</button><button id="download">Save anonymous notes</button></div><p class="quiet">The notes include this run’s actions, readings and choices. Save them only with the player’s agreement.</p></section>
+</main><footer><span>Offline research exercise · No network, storage or game saves.<br>Close this page to stop. Reloading starts a fresh session.</span><button class="link" id="finish">Stop &amp; debrief</button></footer>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const names={b:'bag',w:'standard',r:'reference',e:'empty'};
+const facts={short:['A short bag','The 560 g bag follows the swap. The certified weight is correct and the empty scale settles level.'],load:['An extra load','The bag and standard both weigh 600 g. Removing the sleeve removes 40 g of fixed right bias.'],offset:['A persistent bias','The two loose masses are correct. Empty pans still lean right after the sleeve comes off. A retest is warranted. The damaged part is unknown.']};
+let order,runs,current,closed;
+function begin(){
+ order=Object.keys(facts);
+ for(let i=order.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+ runs=[];closed=false;el('review').classList.add('hide');el('lab').classList.remove('hide');el('finish').classList.remove('hide');el('brief').classList.remove('hide');round();
+}
+function round(){
+ current={loads:['b','w'],fitted:true,trace:[],hints:0,caseId:order[runs.length]};runs.push(current);
+ el('turn').textContent='Inspection '+runs.length+' of 3';el('file').reset();el('repeat').classList.remove('active');el('file').classList.remove('open');el('startFile').setAttribute('aria-expanded','false');el('next').textContent=runs.length===3?'File & review':'File & continue';
+ el('log').replaceChildren();el('history').open=false;render('Start','The clerk is waiting for your finding.');window.scrollTo(0,0);mini();
+}
+function mini(){el('repeat').classList.toggle('active',el('reading').getBoundingClientRect().top<0&&!closed)}
+window.addEventListener('scroll',mini,{passive:true});
+function render(action,note){
+ let c=current,[l,r]=c.loads,m={e:0,b:c.caseId==='short'?560:600,w:600,r:600};
+ let d=m[r]-m[l]+((c.caseId==='offset'||c.caseId==='load'&&c.fitted)?40:0);
+ let angle=Math.sign(d)*7.7;
+ el('beam').setAttribute('transform','rotate('+angle+' 290 82)');
+ let dx=176*Math.cos(angle*Math.PI/180),dy=176*Math.sin(angle*Math.PI/180);
+ el('lp').setAttribute('transform','translate('+(290-dx)+' '+(82-dy)+')');el('rp').setAttribute('transform','translate('+(290+dx)+' '+(82+dy)+')');
+ for(let [id,v] of [['left',l],['right',r]]){
+ let load=el(id);load.setAttribute('href',v==='e'?'#b':'#'+v);load.style.display=v==='e'?'none':'';
+ }
+ el('ll').textContent=names[l].toUpperCase();el('rr').textContent=names[r].toUpperCase();
+ el('fitting').style.display=c.fitted?'':'none';el('sleeve').textContent=c.fitted?'Remove sleeve':'Refit sleeve';
+ let rd=d===0?'Level · 0 g':(d>0?'Right':'Left')+' low · '+Math.abs(d)+' g';
+ let desc='Left '+names[l]+', right '+names[r]+'. Sleeve '+(c.fitted?'on':'off')+'. ';
+ el('reading').textContent=rd;el('report').textContent=desc+note;let speech=document.createElement('span');speech.className='asst';speech.textContent=rd+'. ';el('report').prepend(speech);el('briefRd').textContent=rd+' · '+action;el('briefNote').textContent=desc+note;mini();
+ c.trace.push({action,left:l,right:r,sleeve:c.fitted,rightMinusLeft:d,note});
+ let li=document.createElement('li');li.textContent=action+' — '+rd+'. '+desc+note;el('log').append(li);
+ el('historyTitle').textContent='Bench notes ('+c.trace.length+')';el('log').scrollTop=el('log').scrollHeight;
+}
+el('moves').onclick=e=>{
+ let b=e.target.closest('button');if(!b||closed)return;
+ let c=current,k=b.dataset.a,t=b.textContent,note='';
+ switch(k){
+ case 'swap':c.loads.reverse();note=c.loads[0]===c.loads[1]?'Both sides carried the same type of load.':'The loose items traded sides.';break;
+ case 'empty':c.loads=['e','e'];note='Both loose loads are on the bench.';break;
+ case 'original':c.loads=['b','w'];note='Bag on the left. The hanger is unchanged.';break;
+ case 'pair':c.loads=['r','r'];note='The verified service weights have equal mass.';break;
+ case 'toggle':c.fitted=!c.fitted;note='The loose loads stayed where they were.';break;
+ case 'seal':note='The seal on the bag is intact. Nobody here saw the packing.';break;
+ case 'custody':note='The inspector and a second worker both had access. Neither was watched continuously.';break;
+ case 'touch':note='Imara feels the earlier empty beam. '+(c.caseId==='offset'?'The right side was already low.':c.caseId==='load'?'It was level. Later a second impulse reached the right hanger.':'It was level. There was no second impulse.');break;
+ case 'verify':note='A separate, verified bench reads '+(c.caseId==='short'?'560':'600')+' g for the bag and 600 g for the standard. Both are returned to their prior positions.';break;
+ case 'hint':note=['With the original loads mounted, predict whether the low side will follow a swap.','Try the empty pans, then compare them again without the sleeve.','If the bare instrument still leans, check both loose masses independently.'][Math.min(2,c.hints++)];break;
+ }
+ render(t,note)
+};
+el('startFile').onclick=()=>{let on=el('file').classList.toggle('open');el('startFile').setAttribute('aria-expanded',String(on));if(on){el('finding').focus();el('file').scrollIntoView({block:'nearest'})}};
+el('file').onsubmit=e=>{
+ e.preventDefault();if(closed||current.finding)return;
+ current.finding=el('finding').value;current.person=el('person').value;
+ current.words=el('finding').selectedOptions[0].textContent;current.attribution=el('person').selectedOptions[0].textContent;
+ if(runs.length===3)review();else{round();el('moves').querySelector('button').focus({preventScroll:true})}
+};
+function review(){
+ closed=true;el('turn').textContent='Debrief';el('lab').classList.add('hide');el('brief').classList.add('hide');el('finish').classList.add('hide');el('review').classList.remove('hide');
+ let wrap=el('answers');wrap.replaceChildren();
+ runs.forEach((c,i)=>{
+ let div=document.createElement('section');div.className='answer';wrap.append(div);
+ const add=(tag,v)=>{let p=document.createElement(tag);p.textContent=v;div.append(p)};
+ add('h3',(i+1)+'  /  '+facts[c.caseId][0]);add('p',c.words?'You filed “'+c.words+'”. '+c.attribution+'.':'You stopped before filing.');add('p',facts[c.caseId][1]);
+ if(c.finding) add('p',c.finding==='unknown'?'You left the finding open. Which extra measurement would settle it?':c.finding===c.caseId?'Your finding matches the fixture. Could a different cause give you the same initial reading?':'This finding conflicts with the fixture. Try to rule out your first idea before filing.');
+ let records=c.trace;
+ let proof=c.caseId==='short'?records.some(s=>s.action==='Independent check'):records.some(s=>s.left==='e'&&!s.sleeve)&&records.some(s=>s.left==='e'&&s.sleeve);
+ add('p',proof?'Your notes include a direct check. Explain what alternative it rules out.':'One useful extra check would be '+(c.caseId==='short'?'weighing the sealed bag independently.':'comparing the empty beam with and without the sleeve.'));
+ add('p',c.person&&c.person!=='unknown'?'The charge names a person, but the available evidence cannot identify who acted.':'Access alone cannot establish intent or identity.');
+ add('p',(records.length-1)+' actions · '+c.hints+' hints. These describe this route only.');
+ });
+ el('endTitle').focus();window.scrollTo(0,0)
+}
+el('finish').onclick=review;el('again').onclick=begin;
+el('download').onclick=()=>{let a=document.createElement('a');let url=URL.createObjectURL(new Blob([JSON.stringify({version:1,runs},null,2)],{type:'application/json'}));a.href=url;a.download='city-measure-session.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+begin();
+</script></body></html>

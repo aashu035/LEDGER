@@ -1,0 +1,34 @@
+RDR2	79656	2020-01-13	5	located
+RDR2	77745	2018-11-19	8	located
+RDR2	77470	2019-08-27	10	located
+RDR2	76734	2020-06-29	9	located
+RDR2	79678	2018-11-24	10	located
+RDR2	78131	2018-10-31	10	located
+RDR2	79846	2018-11-01	4	located
+RDR2	78521	2018-10-29	10	located
+RDR2	77016	2020-04-28	7	located
+RDR2	79992	2018-11-03	7	located
+RDR2	77295	2020-02-09	9	located
+RDR2	79331	2019-08-21	6	located
+RDR2	79077	2019-03-25	9	located
+RDR2	79214	2018-11-23	7	located
+RDR2	79965	2018-10-27	6	located
+RDR2	records	2962	distinct normalized texts	2924
+RDR2	keyword	footprint(s)	7	2924
+RDR2	keyword	brush/brushing	33	2924
+RDR2	keyword	campfire(s)	15	2924
+RDR2	keyword	greet/greeting/antagonize	6	2924
+GTA V	774	Apr 18, 2015, 4:45PM	Recommended	located
+GTA V	315	Apr 20, 2015, 4:24PM	Recommended	located
+GTA V	690	May 7, 2015, 3:39PM	Recommended	located
+GTA V	852	Jun 11, 2015, 3:08PM	Not Recommended	located
+GTA V	2113	May 4, 2015, 11:03PM	Not Recommended	located
+GTA V	322	Jun 12, 2015, 7:26AM	Not Recommended	located
+GTA V	2417	May 11, 2015, 12:28AM	Recommended	located
+GTA V	12323	May 5, 2015, 10:19PM	Recommended	located
+GTA V	12800	Apr 21, 2015, 7:22PM	Recommended	located
+GTA V	records	13349	distinct normalized texts	11158
+GTA V	keyword	tennis/golf	93	11158
+GTA V	keyword	satire/satirical	31	11158
+GTA V	keyword	billboard(s)/radio	111	11158
+GTA V	keyword	pedestrian(s)	44	11158

@@ -1,0 +1,37 @@
+record_id	game_score	local_code	first_same_window
+# radius 50 unique windows 31 {'access': 1, 'interest': 4, 'burden': 16, 'off_topic': 3, 'mixed_or_context': 6, 'redesign': 1}
+79364	3	access	79364
+79678	10	interest	79678
+77290	5	burden	77290
+79846	4	burden	79846
+79847	6	burden	79847
+77685	6	burden	77685
+79998	6	off_topic	79998
+80007	5	mixed_or_context	80007
+77933	5	burden	77933
+78131	10	burden	78131
+78352	9	interest	78352
+78711	9	burden	78711
+78755	10	off_topic	78755
+78991	8	mixed_or_context	78991
+79077	9	interest	79077
+79161	1	burden	79161
+79180	4	mixed_or_context	79180
+79214	7	burden	79214
+79360	5	burden	79360
+79537	8	mixed_or_context	79537
+79635	6	burden	79635
+79831	4	mixed_or_context	79831
+79879	3	burden	79879
+79938	7	burden	77290
+79956	5	burden	79956
+79974	5	off_topic	79974
+79984	5	burden	79956
+80018	7	redesign	80018
+78173	10	mixed_or_context	78173
+78710	10	interest	78710
+78716	3	burden	78716
+79154	4	burden	79154
+79162	1	burden	79162
+# radius 75 unique windows 31 {'access': 1, 'interest': 4, 'burden': 16, 'off_topic': 3, 'mixed_or_context': 6, 'redesign': 1}
+# radius 100 unique windows 31 {'access': 1, 'interest': 4, 'burden': 16, 'off_topic': 3, 'mixed_or_context': 6, 'redesign': 1}

@@ -1,0 +1,20 @@
+## When players choose another case
+
+The useful test is whether someone returns to try a different approach after a satisfying ending. Long sessions can also mean confusion, a missing stopping point or time spent waiting for a partner.
+
+### What the studies measured
+
+**Observed return.** Ballou, Földes, Vuorre, Hakman, Magnusson & Przybylski (2026), [All BANG, little buck](https://doi.org/10.31234/osf.io/wqr6u_v4), **PsyArXiv preprint**, studies 1 and 2. The preregistered study paired 30 days of digital traces with daily surveys from 555 US players in the main analysis. The exploratory study linked 101,602 PowerWash Simulator sessions from 8,969 players to in-game ratings. When autonomy and competence ratings were higher than a player's average, the next session came slightly sooner. The coefficient for log hours until the next session was −0.044 per scale point, 95% CI −0.082 to −0.005. The session-length estimate was inconclusive. A shorter gap between observed sessions says little about someone who never comes back. These associations cannot establish why people returned or predict months of play.
+
+**Motivation.** Vuorre, Johannes, Magnusson & Przybylski (2022), [Time spent playing video games is unlikely to impact well-being](https://doi.org/10.1098/rsos.220411), Royal Society Open Science 9, 220411, fig. 6. Six weeks of publisher records and three survey waves covered 38,935 players across seven games. The average estimates for time played were small. Higher intrinsic motivation predicted slightly higher subsequent life satisfaction. Motivation and well-being could also influence one another. This was observational and measured well-being.
+
+**Early payoff.** Vuorre, Ballou, Hakman, Magnusson & Przybylski (2024), [Affective uplift during video game play](https://doi.org/10.1145/3659464), ACM Games 2(3), article 23. Across 162,325 mood reports in 67,328 sessions from 8,695 PowerWash Simulator players, mood averaged 0.034 higher on a 0–1 scale during play than at session start. Most of that difference appeared in the first 15 minutes. There was no randomized comparison. This study and the preprint above draw on overlapping data. Treat an early payoff as a hypothesis, with no universal 15-minute target.
+
+**Value and control.** Ballou, Vuorre, Hakman, Magnusson & Przybylski (2025), [Perceived value of video games, but not hours played, predicts mental well-being in casual adult Nintendo players](https://doi.org/10.1098/rsos.241174), Royal Society Open Science 12, 241174, §§3.4 and 4.3. Among 703 US adults with over 140,000 hours across 150 Switch games, perceived fit with daily life correlated with well-being. The draft measure was unvalidated and reverse causality is plausible. Ballou, Hakman, Vuorre, Magnusson & Przybylski (2025), [How do video games affect mental health?](https://doi.org/10.1037/tmb0000152), Technology, Mind, and Behavior, figs. 7 and 15, is a narrative review. It distinguishes deep interest from loss of control and continued play despite harm. Neither study tests this particular puzzle.
+
+### Test the consequence in LEDGER
+
+- Give the first solved memory an immediate, legible consequence. Let players inspect what changed, stop, or opt into another case. Avoid expiring rewards and penalties for leaving.
+- Compare two builds with identical clues, difficulty and choices. One shows a correct-order receipt. The other also replays the reconstructed order through visible changes in the chamber. Assign builds at random by solo player or friend pair. Keep pairs together in the analysis.
+- In an opt-in playtest, measure the fraction of all starters who voluntarily begin a different case 24 hours to 7 days later without reminders. Track a second case in the same sitting separately. Record whether a friend was available. Missing follow-up is unknown. Report counts, denominators and uncertainty by mode.
+- Ask players what changed, what they would try differently, whether the time felt worthwhile and whether they could stop when they wished. Treat a higher return rate paired with more felt pressure as a reason to revise. No participant data or retention outcome is claimed here.

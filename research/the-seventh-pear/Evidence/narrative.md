@@ -1,0 +1,32 @@
+# What survives between stories
+
+**A proposal for LEDGER.** Resolve a question the player cares about. Put the evidence of that answer in the path of someone they already know. Let the player decide whether to investigate what it means to that person. The proposal below adds no canon.
+
+## What happens to relationships in a large ensemble
+
+I analysed [Andrew Beveridge’s eight television season graphs](https://github.com/mathbeveridge/gameofthrones/tree/068e0af18cc6b71e064472e34da1aa5c27c9de8d). The [source description](https://github.com/mathbeveridge/gameofthrones/blob/068e0af18cc6b71e064472e34da1aa5c27c9de8d/README.md) counts five signals including consecutive speakers, mentions, co-mentions, shared stage directions and co-presence. A link can exist between characters who never meet. Its weight cannot tell us how long they were on screen, whether they were friends or whether an audience cared.
+
+| Question | Result from the graphs |
+|---|---|
+| What fraction of current pair appearances already existed in the preceding season? | 1,095 of 3,559 across seasons 2–8, or 30.8%. |
+| What share of current interaction weight did those recurring pairs carry? | 20,125 of 40,640, or 49.5%. Their weight share exceeded their pair share in all seven transitions. |
+| Among links missing last season, how often did an older link return? | 376 of 2,135 in seasons 3–8, or 17.6%. Season 2 has no earlier season beyond its predecessor, so it is excluded here. |
+| If both names appeared again, did an earlier link recur? | For previous weights 2–3, 271 of 717 recurred (37.8%). For weights 10 and up, 526 of 716 recurred (73.5%). The same ordering held in all seven transitions. |
+
+The unit is an unordered pair observed in one season. The same pair may count in several seasons. The two weight bands are exploratory contrasts. Character prominence, changes in available cast, and ensemble scenes can all contribute. These are descriptive results from one series. No audience or retention data enter the calculation. Treat the pattern as a reason to try returning relationships alongside fresh combinations. Copying the percentages into a game would give them unwarranted precision.
+
+**Reproduce** with Python 3 using `python measure.py > reproduced.csv` and compare with `results.csv`. The script downloads pinned CSVs into memory, checks all endpoint IDs against the node tables, and sums duplicate unordered pairs. There was one duplicated pair in season 5 and one in season 6. No scripts or dialogue are needed. Credit for the source networks goes to Andrew Beveridge. The original networks and the separate derived aggregate table are under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Keep the research material separate from commercial game assets.
+
+## What the papers add
+
+- [Beveridge & Chemers, 2018, *The Game of Game of Thrones*](https://raw.githubusercontent.com/mathbeveridge/mathbeveridge.github.io/28e8232bcc73d885128b7e6d4a2e8634a317ac28/files/TheGameOfGameOfThrones.pdf), pp. 9–10. This scholarly chapter describes distinct groups and how references to absent people can connect them. Its interpretation suggests a role for a missing memory. An absence in one character’s account can stay visible through another character’s actions.
+- [Beveridge & Shan, 2016, *Network of Thrones*, Math Horizons 23(4), 18–22](https://raw.githubusercontent.com/mathbeveridge/mathbeveridge.github.io/28e8232bcc73d885128b7e6d4a2e8634a317ac28/files/NetworkofThrones.pdf). The authors found seven communities in the third novel using name proximity within 15 words. That definition differs from the TV dataset. I kept the analyses separate.
+- [Abir et al., 2026, PNAS 123(17), e2529176123](https://doi.org/10.1073/pnas.2529176123), [full text](https://raw.githubusercontent.com/dpmlab/dpmlab.github.io/8e7faa2228df56d618dd3c04daa9ba015a4f3608/papers/abir-et-al-2026-learning-reinforces-curiosity-for-related-information.pdf). The methods report 445 people in experiment 1 and 5,376 in experiment 2. Their sum differs from the abstract. In the first experiment, an unexpectedly satisfying trivia answer predicted greater willingness to wait for the next answer in the same category. The effect for a different category was inconclusive. In the second, semantic similarity moderated the link between previous engagement and subsequent waiting. Subjective satisfaction and trivia decisions offer a hypothesis for optional follow-ups. They cannot establish multi-day game engagement.
+- [A. Cunningham, 2025, Columbia undergraduate thesis](https://raw.githubusercontent.com/dpmlab/dpmlab.github.io/8e7faa2228df56d618dd3c04daa9ba015a4f3608/papers/Thesis_Cunningham.pdf). Thirty-five participants were recruited to hear stories, predict an ending and choose how to continue. Higher curiosity predicted continued listening over reading a summary. This is exploratory evidence from repeated trials and self-selection. A player who predicts a consequence might still want to see it happen.
+
+## A playable hypothesis for the Assessor’s Quarter
+
+1. **Establish the bond.** Keep the consenting chamber tutorial separate. At the later Dahl encounter, allow the player to notice the existing grief errand before deciding. A player who walks away can see the unchanged path.
+2. **Make the answer visible.** If Imara extracts Dahl’s grief, use his established cold efficiency and the silent disappearance of the errand. A player can stop here with a complete consequence. Avoid a guilt score and a failure alert.
+3. **Reconnect through a different person.** After another activity, propose an optional Assessor record of the same obligation. The institution can retain evidence that Dahl can no longer explain. A player can compare the record with Dahl’s account, ignore it or return later. Derive each view from the same ledger event. Preserve the later story gate and the linked buy-back event.
+4. **Try to disprove it.** Randomise players between an equally long unrelated lead and a related lead after identical closure. Hold reward, distance and UI prominence constant. Measure voluntary investigation, accurate explanation of what changed, ease of stopping and unprompted return on another day separately. Include those who decline extraction. Analyse the follow-up comparison within players randomised after extraction. Audit revisits in reverse order, absence of a previous errand visit and a later buy-back. A higher click rate paired with worse causal understanding is a reason to revise.
