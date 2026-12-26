@@ -1,6 +1,27 @@
 # LEDGER × Stitch Loops
 
-## Fast start from a phone
+## First 3D review from a phone
+
+Open **Maintain Product Excellence → Skills → + Add skill**. Add [ledger-production.md](skills/ledger-production.md). If your editor separates the name and description, copy them from the header and paste the body below the second dashed line. Keep the original framework attached. This skill also works by itself. Existing users can update their Khadabal loop instead. Attach it once.
+
+Use this first instruction with the connected checkout.
+
+> Review the changed 3D interaction on the connected LEDGER branch. Identify the build, player action, hardware and renderer. Choose one technique that could explain a visible or measurable failure. Give a competing explanation, a baseline, a controlled change and a condition that rejects it. Cite the SHA and source lines. For Field Trial test the vault floor at spawn, oblique and gate views. For the district trace the walking route and frozen import without editing it. If the evidence is static, give the next experiment and leave the result unknown. Match earlier tasks and return zero new tasks when evidence is unchanged. Do not start fixes.
+
+Use the relevant specialist below for the next run. The production skill plans work. The specialist investigates the mechanism. Khadabal tries to disprove the result. Avoid assigning all specialists to every change. A skill on GitHub does not install itself in Stitch.
+
+| Choose a specialist for | Skill | Evidence to request |
+|---|---|---|
+| Hard surfaces and modular props | [Geometry](skills/ledger-geometry.md) | Grazing silhouette, world bounds and collision |
+| Wear, cloth, skin and glass | [Materials](skills/ledger-materials.md) | Marked point under independent camera and object movement |
+| Deformation and contact | [Animation](skills/ledger-animation.md) | Drift in mm and event offset in ms |
+| Exposure and cinematography | [Lighting](skills/ledger-lighting.md) | Same objective against two lighting conditions |
+| Rain, particles and impact cues | [Effects](skills/ledger-effects.md) | Trigger, pause, turn away, return and expiry |
+| Architecture and generated scenery | [Environment](skills/ledger-environment.md) | Forward and reverse traversal with coordinates and seed |
+| Cell lifetime and world persistence | [Streaming](skills/ledger-streaming.md) | Canceled load, reverse crossing and replay |
+| NPC decisions and perception | [AI](skills/ledger-ai.md) | Same distance, different line of sight at the decision tick |
+
+## Start with a gameplay claim
 
 Open **Maintain Product Excellence → Skills → + Add skill**. Add the contents of [ledger-khadabal.md](skills/ledger-khadabal.md) as a Markdown skill. Keep the existing Product Excellence framework attached. If the editor has separate fields, use the name and description above the second dashed line and paste the body below it. Bind it to this loop in the UI. Check the skill appears on the loop. Repository Markdown alone cannot establish this binding.
 
@@ -24,7 +45,7 @@ Keep the defaults. Install the matching file once. Each file is self-contained. 
 
 ## One specialist loop
 
-Use **Create loop** to make **Khadabal · LEDGER** if a separate owner is useful. Move the two starter skills there if already attached to Product. Give the loop the following instruction. The single-file mobile edition combines these nine specialist skills. Use it or the individual files, never both.
+Use **Create loop** to make **Khadabal · LEDGER** if a separate owner is useful. Move the two starter skills there if already attached to Product. Give the loop the following instruction. If you already use the earlier combined mobile skill, replace its sections with the matching individual skills before attaching overlapping checks.
 
 > On each run inspect the last reviewed SHA and changes since it. Select Khadabal and the one specialist most likely to disprove the strongest claim. Use a second specialist for a cross-system failure. Only revisit unchanged code for new evidence or a previously recorded untested route. Prefer the highest player cost. Check prior suggestions by stable key across all visible loops. Add evidence to a matching task if supported, otherwise return the match for manual review. Give one task at most per distinct behavior. Leave zero new tasks if there is no new evidence. Include reviewed SHA, modes, routes tried, missing evidence, duplicates suppressed and the next untested route in the run summary. Do not auto-start, auto-merge, publish or close anything.
 
@@ -33,7 +54,7 @@ Use **Create loop** to make **Khadabal · LEDGER** if a separate owner is useful
 | Completion claims, regression and cancellation | ledger-khadabal.md |
 | Video or playability claims | ledger-capture.md |
 | Imara, facial acting, skinned hand and prop contact | ledger-character.md |
-| PBR, materials, lighting, camera and temporal artifacts | ledger-rendering.md |
+| Render passes, camera movement and temporal artifacts | ledger-rendering.md |
 | Traversal, physics, occlusion, audio and focus | ledger-world.md |
 | Combat, stealth, economy and deduction | ledger-play.md |
 | Story, social drama, comedy, consent and evidence of engagement | ledger-story.md |
