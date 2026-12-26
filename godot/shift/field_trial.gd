@@ -18,6 +18,7 @@ var opened := false
 var outcome := ""
 var cooldown := 0.0
 var steps := 0.0
+var closing := false
 
 func _ready():
 	if not LedgerService.is_demo():
@@ -25,6 +26,7 @@ func _ready():
 		get_tree().quit(2)
 		return
 	super._ready()
+	get_tree().auto_accept_quit = false
 	_build_vault()
 	_spawn()
 	_hud()
@@ -95,6 +97,9 @@ func _hud():
 	charge.color = Color("ffba58")
 
 func _notification(what):
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
+		_leave_vault()
+		return
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and outcome.is_empty():
 		_pause(true)
 
@@ -108,6 +113,7 @@ func _pause(value: bool):
 		charge.hide()
 
 func _input(event):
+	if closing: return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE and outcome.is_empty():
 			_pause(not get_tree().paused)
@@ -116,7 +122,7 @@ func _input(event):
 			if event.keycode == KEY_R:
 				get_tree().paused = false
 				get_tree().reload_current_scene()
-			elif event.keycode == KEY_Q: get_tree().quit()
+			elif event.keycode == KEY_Q: _leave_vault()
 			return
 		if event.keycode == KEY_M:
 			AudioServer.set_bus_mute(0,not AudioServer.is_bus_mute(0))
@@ -251,6 +257,18 @@ func _finish(message: String):
 	clang.stop()
 	foley.stop()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _leave_vault():
+	if closing: return
+	closing = true
+	get_tree().paused = true
+	set_physics_process(false)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	clang.stop()
+	foley.stop()
+	# The audio thread must consume the stop request even when paused.
+	await get_tree().create_timer(0.15,true,false,true).timeout
+	get_tree().quit()
 
 func _exit_tree():
 	clang.stop()

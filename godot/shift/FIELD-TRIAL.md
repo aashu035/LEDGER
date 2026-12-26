@@ -25,3 +25,9 @@ godot --write-movie /tmp/vault.avi --fixed-fps 20 --path godot --script res://sh
 ```
 
 The vault uses the city illustration as a material behind wet glass and inside the orb. See CREDITS.txt for the hand, typeface and engine.
+
+To test shutdown with a display, run the command below and repeat it with `--window-close` after the other user flags. Expect “Exit requested”, exit 0 and no leaked audio objects in the log.
+
+```sh
+godot --path godot --fixed-fps 20 --audio-driver Dummy --verbose --script res://shift/checks/field_exit.gd -- --after-hours --ledger-test
+```
