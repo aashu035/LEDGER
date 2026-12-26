@@ -44,3 +44,13 @@ godot --audio-driver Dummy --resolution 800x450 --path godot --script "$PWD/stit
 **Render comparison.** The second command requires a graphical renderer and the original 135-tile layout. It changes a disposable scene in memory and freezes time. Three fixed views compare the original, an unchanged repeat, shared BoxMesh, two material batches, 30 spatial batches and a deliberately missing floor. Optional PNGs go to user://test_tmp/floor in scratch app data. The fixture is a render test only. It is unsuitable as gameplay footage.
 
 For each view inspect the visible-pass counters, submitted primitives, full frame and mean absolute difference of 8-bit RGB channels in the bottom 40 percent. The control fails if any repeated channel changes by more than two levels or if removing the floor changes none by that amount. This tolerance validates the comparison setup only. Check for motion, occlusion and lighting errors before recommending a candidate. Zero reported shadow draws may reflect backend accounting. Do not translate counter deltas to FPS.
+
+### Paired frames for a visual pass
+
+Use the same fresh scratch home and the same inspection script for both builds. Import each project first. Run the command below with `--before` on the prior build, then with `--after` on the changed build. Keep the script outside the older checkout if necessary. A second baseline in the same scratch directory is refused.
+
+```sh
+godot --audio-driver Dummy --resolution 960x540 --path godot --script "$PWD/stitch/checks/vault_views.gd" -- --after-hours --ledger-test --before
+```
+
+Inspect the seven `*-pair.png` files in the printed directory. Prior build is left. The camera, attack side and simulation are staged, and the exit view raises the gate. Include one adverse view, revisions, visible difference and any regression per agent. Keep the originals with the report. If framing or exposure changed, disclose it and repeat from a control angle. Use the actual input replay for movement and timing.

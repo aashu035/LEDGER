@@ -14,7 +14,7 @@ class WatchTest(unittest.TestCase):
             data = f.read_text()
             self.assertTrue(data.startswith(f"---\nname: {f.stem}\ndescription: Use "))
             self.assertEqual(2, data.splitlines().count("---"), f.name)
-            for field in ["path:line", "retest", "control", "SHA", "Suppress unchanged", " -> "]:
+            for field in ["path:line", "retest", "control", "SHA", "Suppress unchanged", "before and after side by side", " -> "]:
                 self.assertIn(field, data, f.name)
 
     def test_review_does_not_trigger_itself(self):

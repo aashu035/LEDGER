@@ -170,7 +170,9 @@ def report(base, head):
              "### Relevant skills", ""]
     if "production" in skills:
         lines += ["Use the production brief to choose **one** primary check. "
-                  "Add a second only to isolate a cross-system cause. Skip unrelated entries.", ""]
+                  "Add a second only to isolate a cross-system cause. Skip unrelated entries. "
+                  "For each visual pass attach matched before and after frames and a regression view. "
+                  "See `stitch/checks/vault_views.gd` for the Field Trial.", ""]
     if source:
         lines += ["Changed source terms point to " + ", ".join(source) + ".", ""]
     lines += [f"- `ledger-{s}.md` — {PROBES[s]}" for s in skills] or ["No matching paths."]
