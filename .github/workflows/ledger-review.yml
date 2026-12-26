@@ -1,0 +1,93 @@
+name: LEDGER review
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  route:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Route changes to LEDGER skills
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          head="$GITHUB_SHA"
+          base="$BEFORE"
+          tool=stitch/watch.py
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            head="$PR_HEAD"
+            base="$(git merge-base "$PR_BASE" "$head")"
+            # Inspect the PR as data. Use the reviewer's code from the base branch.
+            if ! git cat-file -e "$PR_BASE:stitch/watch.py"; then
+              echo 'No reviewer on base yet. Inspect the branch push report.' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            tool="$RUNNER_TEMP/reviewer.py"
+            git show "$PR_BASE:stitch/watch.py" > "$tool"
+          else
+            python3 -B stitch/test_watch.py
+          fi
+          args=(--head "$head")
+          if [[ -n "$base" && ! "$base" =~ ^0+$ ]]; then
+            git cat-file -e "$base^{commit}"
+            args+=(--base "$base")
+          fi
+          python3 -I "$tool" "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  windows:
+    if: github.event_name != 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: chickensoft-games/setup-godot@669df51f7f4c210f0b1d58fde5dd0a1b0f031c63 # v2
+        with:
+          version: '4.7.2'
+          use-dotnet: false
+          cache: false
+      - name: Protected Windows tests
+        shell: pwsh
+        run: |
+          $console = Get-ChildItem (Join-Path $env:USERPROFILE 'godot') -Filter '*_console.exe' -File | Select-Object -First 1
+          if ($null -eq $console) { throw 'Godot console missing' }
+          $env:GODOT = $console.FullName
+          "GODOT=$env:GODOT" >> $env:GITHUB_ENV
+          ./run_tests.ps1 -All
+          if ($LASTEXITCODE -ne 0) { throw 'Protected tests failed' }
+      - name: Challenge the installed game modes
+        shell: pwsh
+        run: |
+          function Invoke-LedgerProbe($script, $fps, $variant, $expected) {
+            $output = @(& $env:GODOT --headless --path godot --fixed-fps $fps --script $script -- --after-hours --ledger-test $variant 2>&1 | ForEach-Object { "$_" })
+            $code = $LASTEXITCODE
+            $output | Write-Host
+            if ($code -ne 0 -or ($output -match 'ERROR:') -or @($output -match $expected).Count -ne 1) {
+              throw "Unexpected result for $script $variant"
+            }
+          }
+          if (Test-Path godot/shift/after_hours.tscn) {
+            Invoke-LedgerProbe (Resolve-Path stitch/checks/after_hours_input.gd).Path 60 '--probe' '^Independent input check / 4 routes / 0 mismatches$'
+            Invoke-LedgerProbe 'res://shift/checks/routes.gd' 30 '--probe' '^After Hours: .*, 0 failures$'
+            Invoke-LedgerProbe 'res://shift/checks/screen.gd' 30 '--probe' '^Screen: .*, 0 failures$'
+          }
+          if (Test-Path godot/shift/field_trial.tscn) {
+            foreach ($route in 'normal','turn','pause','range','miss','release') {
+              Invoke-LedgerProbe 'res://shift/checks/field_route.gd' 20 "--$route" '^Field route failures 0$'
+            }
+          }
