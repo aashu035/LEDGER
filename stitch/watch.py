@@ -6,20 +6,36 @@ import subprocess
 
 # Paths in this table are trusted. Never interpolate filenames or source text into CI markup.
 ROUTES = {
-    "product-excellence": r"/(scenes|ui)/|after_hours|project\.godot|field_trial",
-    "accessibility": r"hud|ui/|\.tscn|project\.godot|player|after_hours|field_trial|foley|input",
+    "product-excellence": r"/(scenes|ui)/|godot/shift/after_hours|project\.godot|field_trial",
+    "accessibility": r"hud|ui/|\.tscn|project\.godot|player|godot/shift/after_hours|field_trial|foley|^godot/.*input",
     "competitor-parity": r"research/|benchmark|competitor",
     "ci": r"^\.github/|tests|checks|run_.*ps1|export_presets|project\.godot",
     "code-health": r"\.gd$|\.py$|\.ps1$",
-    "khadabal": r"^godot/|^run_tests|\.mp4$",
+    "khadabal": r"^godot/|^stitch/checks/|^run_tests|\.mp4$",
     "capture": r"capture|screen\.gd|field_route|recording|movie|\.(mp4|webm|avi)$",
-    "character": r"hand|skin|imara|rig\.gd|/art/|character|\.glb$",
+    "character": r"/(?:[^/]*_)?hand[_.]|skin|imara|rig\.gd|/art/|character|\.glb$",
     "rendering": r"\.gdshader|\.glb|\.res$|/art/|light|finishes|vault|environment|table\.gd",
     "world": r"vault|district|field_trial|player|dahl|controller|audio|foley|\.tscn|\.glb",
     "play": r"ambush|construct|wager|inspection|field_trial|prototypes/|case\.gd",
     "story": r"dialogue|case\.gd|narrative|research/|dahl|npc_rules",
     "integrity": r"ledger_core|autoload|npc_rules|dialogue|case\.gd|dahl|sentry|ambush",
     "performance": r"\.glb|\.gdshader|\.res$|vault|table\.gd|project\.godot|field_trial",
+}
+PROBES = {
+    "khadabal": "Change one input on a winning route. Check the earliest different state.",
+    "product-excellence": "Try a second input while the target or screen is changing.",
+    "capture": "Trace the winning input back to player-visible information.",
+    "world": "Keep distance fixed and compare exposed versus occluded interaction.",
+    "integrity": "Compare the event count and the projected state after a refusal.",
+    "play": "Try winning without reading the cue, then recover from a late input.",
+    "character": "Track the thumb, four finger chains and prop contact across adjacent frames.",
+    "rendering": "Compare a fixed detail during a camera orbit and while the prop rotates.",
+    "accessibility": "Repeat the changed action with sound off and keyboard alone.",
+    "performance": "Compare cold and warm frame times on identical input.",
+    "story": "Skip an earlier clue and revisit the witness after a changed outcome.",
+    "competitor-parity": "Verify the same player decision with local and external evidence.",
+    "ci": "Verify exact tested SHA and ensure a missing result fails the job.",
+    "code-health": "Trace a changed call through cancellation and scene reload.",
 }
 # A disappearing pattern calls for a retest. It never resolves a finding automatically.
 RULES = {
@@ -57,6 +73,8 @@ def paths(commit):
 
 
 def route(files):
+    # A skill named for a game system is not a change to that system.
+    files = {f for f in files if not f.startswith("stitch/") or not f.endswith(".md")}
     return [name for name, pattern in ROUTES.items()
             if any(re.search(pattern, f, re.I) for f in files)]
 
@@ -93,7 +111,7 @@ def report(base, head):
              "", f"{len(changed)} paths in scope. Read-only routing and static signals only.",
              "No Godot run, Stitch sync or automatic task changes.", "",
              "### Relevant skills", ""]
-    lines += [f"- `ledger-{s}.md`" for s in skills] or ["No matching paths."]
+    lines += [f"- `ledger-{s}.md` — {PROBES[s]}" for s in skills] or ["No matching paths."]
     lines.extend(["", "### Review candidates", ""])
     count = 0
     for key, (path, _, hint) in RULES.items():

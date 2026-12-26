@@ -17,6 +17,12 @@ class WatchTest(unittest.TestCase):
             for field in ["path:line", "retest", "control", "SHA", "Suppress unchanged", " -> "]:
                 self.assertIn(field, data, f.name)
 
+    def test_review_does_not_trigger_itself(self):
+        files = {f"stitch/skills/ledger-{skill}.md" for skill in watch.ROUTES}
+        self.assertEqual([], watch.route(files))
+        self.assertEqual(watch.ROUTES.keys(), watch.PROBES.keys())
+        self.assertNotIn("character", watch.route({"LEDGER_handoff/old.txt"}))
+
     def test_routing(self):
         self.assertIn("character", watch.route({"godot/shift/memory_hand_rig.gd"}))
         self.assertIn("world", watch.route({"godot/shift/vault.gd"}))
