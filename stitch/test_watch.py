@@ -13,7 +13,7 @@ class WatchTest(unittest.TestCase):
         for f in folder.glob("*.md"):
             data = f.read_text()
             self.assertTrue(data.startswith(f"---\nname: {f.stem}\ndescription: Use "))
-            self.assertEqual(2, data.count("---"))
+            self.assertEqual(2, data.splitlines().count("---"), f.name)
             for field in ["path:line", "retest", "control", "SHA", "Suppress unchanged", " -> "]:
                 self.assertIn(field, data, f.name)
 
@@ -30,6 +30,53 @@ class WatchTest(unittest.TestCase):
         self.assertIn("story", watch.route({"godot/content/dialogue/npc.dahl_merchant.json"}))
         self.assertIn("capture", watch.route({"godot/shift/checks/field_route.gd"}))
         self.assertNotIn("character", watch.route({"godot/ui/hud.gd"}))
+
+    def test_specialists(self):
+        cases = [
+            ("assets/district/assessors_quarter_rev35.glb", "geometry environment", "character ai"),
+            ("shift/hand.res", "character geometry", "ai"),
+            ("shift/memory_hand_rig.gd", "character animation", "ai"),
+            ("shift/skin.gdshader", "character materials", "streaming"),
+            ("shift/rain.gdshader", "effects rendering", "animation"),
+            ("shift/ambush.gd", "animation ai", "effects"),
+            ("shift/vault.gd", "geometry lighting environment", "streaming"),
+            ("props/chair.glb", "geometry", "character"),
+            ("terrain/terrain_chunk.gd", "environment streaming", "effects"),
+            ("assets/cloth.anim", "animation", "streaming"),
+            ("assets/sky.exr", "lighting", "ai"),
+        ]
+        for path, required, excluded in cases:
+            with self.subTest(path=path):
+                selected = watch.route({"godot/" + path})
+                self.assertIn("production", selected)
+                self.assertTrue(set(required.split()).issubset(selected), selected)
+                self.assertFalse(set(excluded.split()).intersection(selected), selected)
+        self.assertNotIn("environment", watch.route({"stitch/checks/vault_floor.gd"}))
+
+    def test_changed_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            prev = Path.cwd()
+            try:
+                os.chdir(tmp)
+                watch.git("init", "-q")
+                path = Path("godot/room/detail.gd")
+                path.parent.mkdir(parents=True)
+                def snapshot(body):
+                    path.write_text(body)
+                    watch.git("add", "--", "godot")
+                    watch.git("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                              "commit", "-qm", "change")
+                    return watch.resolve("HEAD")
+                old = snapshot("# Skeleton3D\nvar m = BoxMesh.new()\n")
+                new = snapshot("# NavigationAgent3D\nvar m = BoxMesh.new()\nvar a = GPUParticles3D.new()\n")
+                self.assertEqual(["effects"], watch.source_skills(old, new))
+                self.assertEqual([], watch.source_skills(new, new))
+                self.assertIn("ledger-effects.md", watch.report(old, new))
+                last = snapshot("var m = BoxMesh.new()\nResourceLoader.load_threaded_request(path)\n")
+                self.assertEqual({"effects", "streaming"}, set(watch.source_skills(new, last)))
+                self.assertNotIn("GPUParticles3D", watch.report(new, last))
+            finally:
+                os.chdir(prev)
 
     def test_history(self):
         with tempfile.TemporaryDirectory() as tmp:

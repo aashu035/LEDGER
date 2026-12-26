@@ -13,15 +13,33 @@ ROUTES = {
     "code-health": r"\.gd$|\.py$|\.ps1$",
     "khadabal": r"^godot/|^stitch/checks/|^run_tests|\.mp4$",
     "capture": r"capture|screen\.gd|field_route|recording|movie|\.(mp4|webm|avi)$",
-    "character": r"/(?:[^/]*_)?hand[_.]|skin|imara|rig\.gd|/art/|character|\.glb$",
-    "rendering": r"\.gdshader|\.glb|\.res$|/art/|light|finishes|vault|environment|table\.gd",
+    "character": r"/(?:[^/]*_)?hand[_.]|skin|imara|rig\.gd|character|groom|(?:^|[/_-])hair|facial|skeleton|blend_shape",
+    "geometry": r"\.(glb|gltf|obj|fbx|blend)(\.import)?$|mesh|lod[_.0-9]|vault\.gd|construct\.gd|table\.gd|/hand\.res$",
+    "materials": r"finishes|surface_fields|(?:metal|weave|skin|memory)\.gdshader|material|roughness|albedo|normal_map|(?:^|[/_-])orm\.",
+    "lighting": r"(?:^|[/_-])light|environment|vault\.gd|(?:sky|fog)\.|exposure|grading|\.hdri?$|\.exr$",
+    "animation": r"animat|\.anim$|motion|hand_(rig|pivots)|ambush|construct|skeleton|retarget|cloth|ragdoll",
+    "effects": r"particles?|vfx|effects|(?:^|[/_-])(?:rain|blood|smoke|spark|water|dust|weather)[._/]",
+    "environment": r"district|vault\.gd|terrain|landscape|biome|foliage|vegetation|spline|scatter|procedural",
+    "streaming": r"streaming|world_partition|chunk_loader|cell_loader|world_cell|resource_loader|terrain_chunk",
+    "ai": r"/ai/|perception|sentry|ambush|patrol|companion|behavior_tree|behaviour_tree|utility_ai|goap|navigation_agent",
+    "rendering": r"\.gdshader|\.glb|\.res$|/art/|(?:^|[/_-])light|finishes|vault|environment|table\.gd",
     "world": r"vault|district|field_trial|player|dahl|controller|audio|foley|\.tscn|\.glb",
     "play": r"ambush|construct|wager|inspection|field_trial|prototypes/|case\.gd",
     "story": r"dialogue|case\.gd|narrative|research/|dahl|npc_rules",
     "integrity": r"ledger_core|autoload|npc_rules|dialogue|case\.gd|dahl|sentry|ambush",
+    "production": r"^godot/.*(?:\.glb|\.gltf|\.gdshader|\.tscn|\.res|\.tres|project\.godot)$",
     "performance": r"\.glb|\.gdshader|\.res$|vault|table\.gd|project\.godot|field_trial",
 }
 PROBES = {
+    "production": "Name the player action, constraints, least-cost alternative and rejection test.",
+    "geometry": "Compare the grazing silhouette, pivot and collision proxy at gameplay scale.",
+    "materials": "Track one scratch relative to a rivet as the prop and camera turn separately.",
+    "lighting": "Hold exposure fixed. Compare the objective in shadow, backlight and motion.",
+    "animation": "Measure prop drift and compare contact, game commit and release ticks.",
+    "effects": "Turn away during a burst and check bounds, occlusion and cleanup on return.",
+    "environment": "Reverse the route. Verify landmark visibility, seams and walkable clearance.",
+    "streaming": "Reverse at a cell edge and check late callbacks, collision and persistent state.",
+    "ai": "Keep range fixed. Compare perception and action before and after occlusion.",
     "khadabal": "Change one input on a winning route. Check the earliest different state.",
     "product-excellence": "Try a second input while the target or screen is changing.",
     "capture": "Trace the winning input back to player-visible information.",
@@ -72,11 +90,49 @@ def paths(commit):
     return set(git("ls-tree", "-rz", "--name-only", commit).split("\0")) - {""}
 
 
-def route(files):
-    # A skill named for a game system is not a change to that system.
-    files = {f for f in files if not f.startswith("stitch/") or not f.endswith(".md")}
-    return [name for name, pattern in ROUTES.items()
-            if any(re.search(pattern, f, re.I) for f in files)]
+# Inspect changed source terms, even in a generically named file. This is a
+# suggestion only. Comments and deleted code cannot prove a runtime failure.
+TERMS = {
+    "geometry": r"\b(?:BoxMesh|ArrayMesh|SurfaceTool|CylinderMesh|TorusMesh|MeshDataTool|SphereMesh)\b",
+    "materials": r"\b(?:ROUGHNESS|METALLIC|NORMAL_MAP|ANISOTROPY|SPECULAR|ALBEDO|source_color)\b",
+    "character": r"\b(?:Skeleton3D|Skin|set_blend_shape_value|set_bone_pose_rotation)\b",
+    "animation": r"\b(?:AnimationTree|AnimationPlayer|SkeletonModifier3D|set_bone_pose_rotation|SkeletonIK3D|PhysicalBone3D)\b",
+    "lighting": r"\b(?:DirectionalLight3D|OmniLight3D|SpotLight3D|WorldEnvironment|LightmapGI|ReflectionProbe|tonemap_mode|fog_enabled)\b",
+    "effects": r"\b(?:GPUParticles3D|CPUParticles3D|ParticleProcessMaterial|GPUParticlesCollisionBox3D|decals?)\b",
+    "environment": r"\b(?:FastNoiseLite|Path3D|Curve3D|GridMap)\b",
+    "streaming": r"\b(?:load_threaded_request|load_threaded_get|load_threaded_get_status|unload_cell|stream_cell)\b",
+    "ai": r"\b(?:NavigationAgent3D|NavigationServer3D|NavigationLink3D|perception|last_known_position)\b",
+    "performance": r"\b(?:MultiMesh|MultiMeshInstance3D|visibility_range_end|OccluderInstance3D)\b",
+}
+
+
+def source_skills(base, head):
+    if not base:
+        return []
+    diff = git("diff", "--no-ext-diff", "--no-textconv", "-U0", base, head, "--",
+               "godot/*.gd", "godot/*.tscn", "godot/*.gdshader", "godot/*.tres")
+    edits = [line[1:].strip() for line in diff.splitlines()
+             if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))]
+    code = "\n".join(s for s in edits if not s.startswith(("#", "//", ";")))
+    return [name for name, pattern in TERMS.items() if re.search(pattern, code)]
+
+
+def route(files, source=()):
+    # Keep skill names, tooling and retired handoff material out of gameplay routing.
+    files = {f for f in files if not (f.startswith("stitch/") and f.endswith(".md"))}
+    review = set(source)
+    for name, pattern in ROUTES.items():
+        for f in files:
+            if f.startswith(("stitch/", ".github/")) and name not in ("ci", "code-health", "khadabal"):
+                continue
+            if f.startswith("LEDGER_handoff/"):
+                continue
+            if re.search(pattern, f, re.I):
+                review.add(name)
+                break
+    if review.intersection(TERMS):
+        review.add("production")
+    return [name for name in ROUTES if name in review]
 
 
 def signals(commit, tree):
@@ -105,12 +161,18 @@ def report(base, head):
         changed = tree
     now = signals(head, tree)
     modes = ", ".join(name for name, f in MODES.items() if f in tree)
-    skills = route(changed)
+    source = source_skills(base, head)
+    skills = route(changed, source)
     lines = ["## LEDGER review", "", f"Head `{head}`  ", f"Base `{base or 'initial inventory'}`  ",
              f"Entry points present — {modes or 'unknown'}. Verify the selected mode.",
              "", f"{len(changed)} paths in scope. Read-only routing and static signals only.",
              "No Godot run, Stitch sync or automatic task changes.", "",
              "### Relevant skills", ""]
+    if "production" in skills:
+        lines += ["Use the production brief to choose **one** primary check. "
+                  "Add a second only to isolate a cross-system cause. Skip unrelated entries.", ""]
+    if source:
+        lines += ["Changed source terms point to " + ", ".join(source) + ".", ""]
     lines += [f"- `ledger-{s}.md` — {PROBES[s]}" for s in skills] or ["No matching paths."]
     lines.extend(["", "### Review candidates", ""])
     count = 0
