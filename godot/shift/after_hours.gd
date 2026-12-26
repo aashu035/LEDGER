@@ -264,7 +264,7 @@ func _pause(paused: bool):
 	_interrupt_pull()
 	get_tree().paused = paused
 	pause_overlay.visible = paused
-	guard = 0.22
+	guard = maxf(guard,0.22)
 
 func _menu(index: int):
 	match index:
