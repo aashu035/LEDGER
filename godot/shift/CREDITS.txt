@@ -1,8 +1,8 @@
 LEDGER   /   After Hours
 A self-contained playable study for the City of Arrears.
-Imara and Nessa are adults. Contains optional intimacy, gambling and bereavement.
+Imara and Nessa are adults. Contains optional implied sex, illustrated partial nudity, gambling, blood and bereavement.
 All sessions are temporary. The game never opens a player save.
-Click a choice or use its number. Esc pauses. M toggles sound. F11 toggles fullscreen.
+Click a choice or use its number. In combat step with A or D, hold Space during recovery or press R to retreat. Esc pauses. M toggles sound. F11 toggles fullscreen.
 
 The scenes and city in the memory are generated illustrations. The Imara
 portrait adapts the supplied character references. Table games, instruments,

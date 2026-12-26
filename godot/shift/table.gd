@@ -25,6 +25,9 @@ var hand: Hand
 var time := 0.0
 var aim := Vector2.ZERO
 var mode := ""
+var sentinel
+var fight
+var impact := 0.0
 
 func _ready():
 	add_child(lens)
@@ -53,6 +56,7 @@ func _ready():
 	lens.add_child(hand)
 	hand.hide()
 	hand.gesture_completed.connect(func(action):
+		if mode == "fight": return
 		if action == &"deposit":
 			ball.show()
 			sound.emit("clink")
@@ -110,7 +114,12 @@ func _process(delta):
 	aim = aim.lerp((mouse / vp - Vector2(0.5,0.5)).clamp(Vector2(-0.5,-0.5),Vector2(0.5,0.5)), 1-exp(-delta*4))
 	var angle := Vector3(aim.x*0.10, sin(time*1.6)*0.006 - aim.y*0.05,0)
 	var scale_view := mode == "scales"
-	if mode == "hand":
+	if mode == "fight":
+		sentinel.pose(fight,delta)
+		impact = maxf(0,impact-delta*2.8)
+		lens.position = Vector3(sentinel.lean,0.76,1.76)+Vector3(0,sin(time*65)*impact*0.06,0)
+		lens.look_at(Vector3(0,0.625,0))
+	elif mode == "hand":
 		lens.position = Vector3(0,0.93,1.22) + angle
 		lens.look_at(Vector3(0,0.25,0))
 	else:
@@ -299,3 +308,18 @@ func take_memory():
 
 func deposit():
 	hand.play_deposit(board.to_global(ball.position))
+
+func confront(encounter):
+	clear()
+	mode = "fight"
+	fight = encounter
+	lens.fov = 55
+	board.position = Vector3(0.45,0,0)
+	sentinel = preload("res://shift/construct.gd").new()
+	board.add_child(sentinel)
+	sentinel.build(self)
+	_process(0.0)
+
+func unmake():
+	hand.show()
+	hand.play_extraction(sentinel.core)

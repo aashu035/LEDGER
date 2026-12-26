@@ -2,17 +2,25 @@ extends RefCounted
 ## One self-contained night. This script owns the temporary wager and witness
 ## statements. Dahl's memory, speech and errand always come from the Ledger.
 const Wager := preload("res://shift/wager.gd")
+const Fight := preload("res://shift/ambush.gd")
 const Inspection := preload("res://shift/inspection.gd")
 const DAHL := "npc.dahl_merchant"
 const TAG := "grief.wife_death"
 var service
 var rng := RandomNumberGenerator.new()
 var page := "club"
+# Decide the compromised channel before Imara writes either report. The
+# player's choice assigns the bait, never the identity of the source.
+var leak: String
+var tips := {}
+var investigation := ""
+var report := ""
 var deal: Wager
 var chosen := -1
 var bonus := 0
 var relationship := "work"
 var test: Inspection
+var fight: Fight
 var named := false
 var ruling := "unpaid"
 var error := ""
@@ -24,6 +32,7 @@ var choices: Dictionary
 
 func _init(ledger_service):
 	service = ledger_service
+	leak = "rent" if rng.randi_range(0,1) == 0 else "clinic"
 	render()
 
 func card(scene, label, heading, words, actions):
@@ -92,7 +101,7 @@ func render():
 				{"brief":"Ask what happened on the Row."})
 		"brief":
 			card("night","The tip    /    Ledger Row","Forty grams",
-				"“Dahl sold six hundred grams of pears. The city says he’s forty short. That fine goes straight into the inspector’s pocket.”\n\n“Check his balance. Keep my name out of it.”",
+				"“Dahl sold six hundred grams of pears. The city says he’s forty short. That fine goes straight into the inspector’s pocket.”\n\n“I repair those scales. If I lose the city contract, I’m finished. Keep my name out of it.”",
 				{"stall":"Go to Dahl’s stall."})
 		"stall":
 			card("dahl","Ledger Row    /    6.04 am","The seventh pear",
@@ -106,12 +115,31 @@ func render():
 		"caught":
 			card("hearing","Patrol    /    Evidence seized","Hands off",
 				"Two hard knocks. The clerk bags the weights before you can sign for them.\n\n“Funny. All the thieves we catch lately seem to work here.”",
-				{"hearing":"Take your readings to the hearing."})
+				{"barrier":"Go after the seized weights.","hearing":"Take your readings to the hearing."})
+		"barrier":
+			card("alley","Service passage    /    Vault guard","The bailiff",
+				"Behind that chain is the book of illegal fines.\n\nStep away from the swinging side. When the chain jams, hold Space to pull its orders out of its chest.",
+				{"fight":"Draw the sentry out.","hearing":"Slip behind the partition. Leave."})
+		"fight":
+			card("alley","Unmaking    /    Chain sweep","Watch the chain","",{})
+		"injured":
+			card("alley","Service passage    /    Wounded","Split lip",
+				"Blood runs down your chin. The notice on the shutter reads, “Injured by municipal equipment? Apply in person on the other side.”",
+				{"hearing":"Retreat with the readings."})
+			if fight.wounds == 1: choices["fight"] = "Draw it out one last time."
+		"book":
+			card("alley","Security anomaly    /    Recorded","No orders",
+				"The chain hits the stones. Behind the partition, the inspector’s book lists Dahl’s fine three days before he sold the pears.\n\nThe alarm has your badge number.",
+				{"hearing":"Take the book. Leave the Vault shut."})
 		"hearing": _hearing()
+		"summon":
+			card("hearing","Witness summons    /    Unsigned","On the record",
+				"The clerk offers to cancel the fine for the name of the mechanic who broke ranks. The contract review starts tomorrow.\n\n“Do you want her on the record?”",
+				{"hearing":"No. Put down the pen.","named":"Sign. Identify Nessa."})
 		"named":
 			card("hearing","Witness summons    /    Filed","In her own name",
-				"The clerk scratches Nessa’s name onto the public sheet.\n\n“Now I get to explain to my landlord why I spent the morning testifying against his brother.”",
-				{"strike":"Enter her testimony. Void the fine."})
+				"The clerk scratches Nessa’s name onto the public sheet.\n\n“Now the man who signs my contract knows exactly who cost him his cut.”",
+				{"strike":"Accept the deal. Void the fine."})
 		"dahl":
 			var ruling_text := {"strike":"You tore up the eight-coin fine.", "hold":"The fine is frozen until a retest.", "unpaid":"The city still wants eight coins."}
 			card("dahl","Dahl    /    The other debt","Still owing",
@@ -119,8 +147,34 @@ func render():
 				{"offer":"“What did the Exchange offer you?”","extension":"Fetch the shawl. Give him a week."})
 		"offer":
 			card("dahl","Dahl    /    A voluntary sale","Thirty-six",
-				"“They’ll take the grief. I’ll still know her name, they say.”\n\nHe looks down at the seventh pear. “What if I stop knowing why she used to give those away?”",
-				{"terms":"Read him the risk. Ask again.","extension":"Leave his grief. Fetch the shawl."})
+				"“They’ll take the grief. I’ll still know her name, they say.”\n\nDahl hands you the offer. The return price is already filled in. Fifty-two Sundays. He hasn’t even sold it yet.",
+				{"trace":"“Who set the return price?”","terms":"Read him the risk. Ask again.","extension":"Leave his grief. Fetch the shawl."})
+		"trace":
+			card("hearing","The advance    /    Private files","Two lies",
+				"Only the rent office and the clinic see the files before auction. One is feeding a buyer.\n\nSend each a different invented last word. Both letters go out sealed.",
+				{"train":"Rent gets “train”. Clinic gets “orchard”.","orchard":"Rent gets “orchard”. Clinic gets “train”.","terms":"Don’t risk it. Speak to Dahl."})
+		"bid":
+			card("bench","Private bid    /    Received","A buyer bites",
+				"Unsigned order   /   “Dahl. Last word, "+tips[leak]+". Take grief at thirty-six. Resell for Sunday occupancy.”\n\nWhich office leaked your report?",
+				{"rent":"Seize the rent office register.","clinic":"Seize the clinic register.","notes":"Check your copies.","terms":"Let the buyer walk."})
+		"notes":
+			card("bench","Carbon copies    /    Imara","The sealed tips",
+				"Rent office     /     "+tips.rent+"\nClinic     /     "+tips.clinic+"\n\nNeither word is true. The auction house has received neither letter.",
+				{"bid":"Go back to the order."})
+		"raid":
+			if investigation == "found":
+				card("hearing","Twelve stalls    /    Sunday leases","The patron",
+					"The register lists twelve widowers. All fined. All offered a buy-back. The inspector’s pension fund owns their Sunday pitches.\n\nDahl reads the last line. “My wife ran his stall.”",
+					{"publish":"Print the names. Freeze the leases.","protect":"Seal the list. Protect the families."})
+			else:
+				card("alley","The wrong door    /    Ash","Too slow",
+					"Your word is in the file. The buyer’s word isn’t. Across the lane smoke curls out of a chimney.\n\nThe other office has had ten minutes alone with a stove.",
+					{"terms":"Tell Dahl the truth.","extension":"Leave the grief untouched."})
+		"disclose":
+			var result := "The leases freeze. By noon every name and memory on the list will be in print." if report == "publish" else "The families keep their secrets. The fund keeps collecting Sundays."
+			card("dahl","Dahl    /    After the raid","He knew",
+				result+"\n\n“My wife used to pick the stalls for them. Every seventh pear was her idea of an apology.”\n\nHe still wants to sleep.",
+				{"terms":"Read him the risk. Ask again.","extension":"Fetch the shawl. Give him a week."})
 		"terms":
 			card("dahl","Consent    /    Core memory","His answer",
 				"“You might lose the impulse to go back for her shawl. Buying the grief back later can’t give you that time.”\n\nHe holds your gaze. “I know. I want one good night’s sleep. Take it.”",
@@ -133,11 +187,16 @@ func render():
 				{"seal":"Seal the memory for 36 coins."})
 		"friday": _friday()
 		"patron":
+			if report == "publish":
+				card("friday","Friday    /    Leases frozen","The injunction",
+					"The fund must pay to restore what it bought. Dahl keeps his Sundays.\n\n“My name’s in every paper already. If I can’t have my privacy, I’d like my wife back.”",
+					{"buy":"Witness his mark. Restore the grief.","end":"Leave the memory in the vault."})
+				return
 			card("friday","Friday    /    A buyer","A year of Sundays",
 				"A patron will pay to return the grief if Dahl gives up his Sunday pitch for a year.\n\n“Fifty-two mornings,” Dahl says. “If you can get her back into my dreams, I’ll sign.”",
 				{"buy":"Take his mark. Return the memory.","end":"Decline. Leave his Sundays free."})
 		"restored":
-			card("dahl","Dahl    /    Fifty-two mornings","Weatherless",
+			card("dahl","Dahl    /    "+("Injunction" if report == "publish" else "Fifty-two mornings"),"Weatherless",
 				"“"+service.dialogue_lines(DAHL)[3]+"”\n\nThe girl has brought thirteen coins this time. She still won’t take a pear on credit.",
 				{"end":"Close the ledger."})
 		"error":
@@ -161,6 +220,7 @@ func _instrument():
 	else:
 		moves["reverse"] = "Exchange the loads."
 		moves["unload"] = "Empty both pans."
+	if test.private_visit: moves["barrier"] = "Fight for the inspector’s book."
 	moves["hearing"] = "File these readings."
 	card("bench","Inspection    /    " + ("Private" if test.private_visit else "Witnessed"),"The balance",words,moves)
 
@@ -168,13 +228,16 @@ func _hearing():
 	var warning: String = {"stay":"“I let you into my bed, Imara. Keep my name off that form.”","kiss":"“I want breakfast on Friday. Not a summons.”","friends":"“You got your minute. I need mine.”"}.get(relationship,"“My name stays out of this. You heard me.”")
 	var moves := {}
 	var summary := "One bad reading proves nothing."
-	if test.proved() and not test.caught:
+	if fight and fight.extracted():
+		summary = "The inspector signed the fine three days early."
+		moves["strike"] = "Surrender the book. Void the fine."
+	elif test.proved() and not test.caught:
 		summary = "Your readings isolate a forty-gram collar."
 		moves["strike"] = "Submit the proof. Void the fine."
 	elif test.reversed_bias():
 		summary = "The fault stayed on the right after a swap."
 		moves["hold"] = "Freeze the fine. Order a retest."
-	if not test.caught and not test.proved(): moves["named"] = "Name Nessa to clear Dahl."
+	if not test.caught and not test.proved() and not moves.has("strike"): moves["summon"] = "Ask for a witness summons."
 	moves["unpaid"] = "Let the fine stand."
 	card("hearing","Weights office    /    Evidence","The witness",summary+"\n\nNessa watches the clerk uncap his pen. "+warning,moves)
 
@@ -186,7 +249,7 @@ func _friday():
 			{"end":"Close the ledger."})
 	else:
 		card("friday","Friday    /    Ledger Row","Eleven coins",
-			"“"+service.dialogue_lines(DAHL)[1]+"”\n\nThe girl can afford six now. Her little brother waits for the seventh. Dahl wipes the counter where it used to sit.",
+			"“"+service.dialogue_lines(DAHL)[1]+"”\n\nThe girl can afford six now. Her brother waits for the seventh. Dahl wipes the counter where it used to sit.",
 			{"patron":"Hear the patron’s offer.","end":"Let the sale stand."})
 
 func _ending():
@@ -194,18 +257,33 @@ func _ending():
 	if named:
 		last = "The Bell sends your note back unopened. Under your name Nessa has written just one word. Witness."
 	elif relationship == "stay":
-		last = "Nessa’s key turns in your lock. “You’re out of coffee, love. And this time the badge stays at work.”"
+		last = "Nessa knocks at your door. “You’re out of coffee, love. And this time the badge stays at work.”"
 	elif relationship == "kiss":
 		last = "At breakfast Nessa has ordered a pear and two spoons. She slides one across the table."
 	elif relationship == "friends":
 		last = "A note arrives from Nessa. “I have a minute, if you’ve got one.”"
 	var verdict: String = {"strike":"Fine voided","hold":"Retest pending","unpaid":"Fine stands"}[ruling]
 	var cost: String = {"personal":"A week on credit","cold_efficient":"Grief sold","restored_but_changed":"52 Sundays lost"}[service.npc_state(DAHL).dialogue_state]
+	if report == "publish":
+		cost = "Files public  /  "+("Sundays saved" if service.npc_state(DAHL).dialogue_state=="restored_but_changed" else cost)
+	if fight and fight.extracted():
+		last += "\n\nA second knock. Vault Security."
+	elif fight and fight.wounds:
+		last += "\n\nIt hurts to smile."
 	card("imara",verdict+"    /    "+cost,"After Hours",last,{"again":"Play another night.","quit":"Leave the city."})
 
 func act(action: String) -> bool:
 	if not choices.has(action): return false
 	match action:
+		"train","orchard":
+			tips = {"rent":action, "clinic":"orchard" if action=="train" else "train"}
+			page = "bid"
+		"rent","clinic":
+			investigation = "found" if action == leak else "burned"
+			page = "raid"
+		"publish","protect":
+			report = action
+			page = "disclose"
 		"play","slow":
 			if action == "play": deal = Wager.new(rng)
 			else: deal.replayed = true
@@ -222,6 +300,10 @@ func act(action: String) -> bool:
 			page = "weigh"
 		"reverse","unload","collar":
 			test.move(action)
+		"fight":
+			if fight == null: fight = Fight.new(rng)
+			else: fight._next()
+			page = "fight"
 		"named":
 			named = true
 			page = action
@@ -253,3 +335,18 @@ func tick(delta: float) -> bool:
 	page = "caught"
 	render()
 	return true
+
+func combat(dt: float, pulling: bool) -> String:
+	if page != "fight": return ""
+	var cue := fight.tick(dt,pulling)
+	match cue:
+		"injured": page = "injured"
+		"down": page = "book"
+		"blocked": page = "hearing"
+	if page != "fight": render()
+	return cue
+
+func withdraw():
+	if page != "fight" or fight.extracted(): return
+	page = "hearing"
+	render()

@@ -11,9 +11,11 @@ func _ready():
 		add_child(player)
 		player.stream = _make(key)
 		voices[key] = player
-	voices.rain.play()
+	if DisplayServer.get_name() != "headless":
+		voices.rain.play()
 
 func play(effect: String):
+	if DisplayServer.get_name() == "headless": return
 	voices[effect].pitch_scale = rng.randf_range(0.95,1.04)
 	voices[effect].play()
 
@@ -56,7 +58,7 @@ func _make(kind: String) -> AudioStreamWAV:
 		stream.loop_end = count
 	return stream
 
-func _exit_tree():
+func stop():
 	for player in voices.values():
 		player.stop()
 		player.stream = null

@@ -28,6 +28,13 @@ var guard := 0.0
 var last_art := ""
 var last_tick := 0
 var running := false
+var stain := ShaderMaterial.new()
+var blood := ColorRect.new()
+var combat_bar := Control.new()
+var callout: Label
+var pull_button: Button
+var pull_key := false
+var pulse := 0.0
 
 func _ready():
 	# Never let the playable study write to a normal project session.
@@ -40,6 +47,7 @@ func _ready():
 	_build()
 	game = Story.new(LedgerService)
 	running = true
+	get_tree().auto_accept_quit = false
 	_refresh()
 
 func _place(parent: Node, item: Control, at: Vector2, dimensions: Vector2):
@@ -105,6 +113,22 @@ func _build():
 		COLOR=vec4(0.025,0.021,0.02,max(a,b));
 	}"""
 	front.material = veil
+	_place(self,blood,Vector2.ZERO,SIZE)
+	stain.shader = preload("res://shift/blood.gdshader")
+	blood.material = stain
+	blood.hide()
+	_place(self,combat_bar,Vector2.ZERO,SIZE)
+	callout = _label(combat_bar,Vector2(485,558),760,24,IVORY)
+	callout.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for i in 4:
+		var b := _button(combat_bar,Vector2(65,417+i*54),390)
+		b.text = ["A    Step left","D    Step right","Space    Hold to extract","R    Retreat"][i]
+		if i == 2:
+			pull_button = b
+			b.button_up.connect(func():
+				if not pull_key: _interrupt_pull())
+		else:
+			b.button_down.connect(_fight_action.bind(i))
 	_place(self,panel,Vector2.ZERO,SIZE)
 	var logo := _label(panel,Vector2(65,38),350,16,GOLD)
 	logo.text = "L  E  D  G  E  R       /       I M A R A"
@@ -142,7 +166,10 @@ func _refresh():
 		last_art = art
 		blackout.modulate.a = 1.0
 		guard = 0.35
-	theatre.visible = art == "bench" and game.page != "error"
+	combat_bar.visible = game.page == "fight"
+	pull_key = false
+	blood.visible = combat_bar.visible or game.page == "injured"
+	theatre.visible = (art == "bench" and game.page not in ["error","bid","notes"]) or combat_bar.visible
 	scene.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if theatre.visible else SubViewport.UPDATE_DISABLED
 	if not theatre.visible and stage.mode != "": stage.clear()
 	match game.page:
@@ -151,6 +178,10 @@ func _refresh():
 		"weigh":
 			if stage.mode == "scales": stage.set_scale_reading(game.test)
 			else: stage.scales(game.test)
+		"fight":
+			stage.confront(game.fight)
+			for control in combat_bar.get_children(): control.show()
+			sound.play("clink")
 		"extract": stage.take_memory()
 		"deposit": stage.deposit()
 	var narrow := theatre.visible or game.page == "end"
@@ -160,7 +191,13 @@ func _refresh():
 	title.add_theme_font_size_override("font_size",44 if narrow or game.title.length()>14 else 54)
 	text.size = Vector2(w,0)
 	text.text = game.lines
-	text.add_theme_font_size_override("font_size",20 if narrow else 21)
+	text.position.y = 207 if narrow else 222
+	text.add_theme_font_size_override("font_size",19 if narrow else 21)
+	if game.page == "end":
+		text.size.x = 327
+		text.add_theme_font_size_override("font_size",18)
+	if game.page in ["weigh","bid"]:
+		text.add_theme_font_size_override("font_size",18)
 	if game.page == "end" and OS.has_feature("web"): game.choices.erase("quit")
 	for i in buttons.size():
 		var b := buttons[i]
@@ -172,9 +209,12 @@ func _refresh():
 	timer.visible = game.page == "weigh" and game.test.private_visit
 	footer.text = "Click or press a number     /     Esc   Pause     /     M   "+("Unmute" if AudioServer.is_bus_mute(0) else "Mute")
 	if game.page == "club": footer.text += "     /     Mature themes"
+	if game.page == "fight": footer.text = "A / D    Dodge       Space    Extract       R    Retreat       Esc    Pause"
 	guard = maxf(guard,0.22)
+	if game.page in ["summon","terms","mirror","patron","raid"]: guard = 0.52
 
 func _settled():
+	if not running: return
 	game.complete()
 	_refresh()
 
@@ -184,14 +224,15 @@ func _process(delta):
 	elapsed += delta
 	ink.set_shader_parameter("seconds",elapsed)
 	blackout.modulate.a = maxf(0.0,blackout.modulate.a-3.0*delta)
+	if combat_bar.visible: _combat(delta)
 	if game.tick(delta):
 		sound.play("knock")
 		_refresh()
 	if timer.visible:
 		var sec := ceili(game.test.remaining)
 		timer.text = "WATCH RETURNS     /     %02d s" % sec
-		timer.add_theme_color_override("font_color",GOLD if sec>5 else Color("ff876b"))
-		if sec <= 5 and sec != last_tick: sound.play("knock")
+		timer.add_theme_color_override("font_color",GOLD if sec>4 else Color("ff876b"))
+		if sec <= 4 and sec != last_tick: sound.play("knock")
 		last_tick = sec
 
 func choose(index: int):
@@ -200,7 +241,7 @@ func choose(index: int):
 	if action == "again":
 		_restart()
 	elif action == "quit":
-		get_tree().quit()
+		_leave()
 	elif game.act(action):
 		sound.play("slide")
 		_refresh()
@@ -208,13 +249,19 @@ func choose(index: int):
 func _restart():
 	get_tree().paused = false
 	pause_overlay.hide()
-	scene.process_mode = Node.PROCESS_MODE_INHERIT
+	pulse = 0.0
 	stage.clear()
 	LedgerService.start_demo()
 	game = Story.new(LedgerService)
 	_refresh()
 
+func _interrupt_pull():
+	if game and game.page == "fight" and game.fight.phase == "brace":
+		game.fight.charge = 0.0
+
 func _pause(paused: bool):
+	pull_key = false
+	_interrupt_pull()
 	get_tree().paused = paused
 	pause_overlay.visible = paused
 	guard = 0.22
@@ -225,19 +272,46 @@ func _menu(index: int):
 		1: _restart()
 		2: _mute()
 		3:
-			if not OS.has_feature("web"): get_tree().quit()
+			if not OS.has_feature("web"): _leave()
 
 func _mute():
 	AudioServer.set_bus_mute(0,not AudioServer.is_bus_mute(0))
 	footer.text = footer.text.replace("Unmute","Mute")
 	if AudioServer.is_bus_mute(0): footer.text = footer.text.replace("Mute","Unmute")
 
+func _leave():
+	if not running: return
+	running = false
+	stage.clear()
+	get_tree().paused = false
+	pause_overlay.hide()
+	blackout.modulate.a = 1
+	blackout.mouse_filter = Control.MOUSE_FILTER_STOP
+	sound.stop()
+	# Allow the audio thread to drop its mix buffers before engine shutdown.
+	await get_tree().create_timer(0.18,true,false,true).timeout
+	get_tree().quit()
+
+func _exit_tree():
+	get_tree().auto_accept_quit = true
+
 func _notification(what):
+	if running and what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_leave()
 	if running and what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_pause(true)
 
 func _input(event):
 	if not running: return
+	if combat_bar.visible and not get_tree().paused and event is InputEventKey and not event.echo:
+		if event.keycode == KEY_SPACE:
+			pull_key = event.pressed
+			if not pull_key and not pull_button.button_pressed: _interrupt_pull()
+		if event.pressed:
+			match event.keycode:
+				KEY_A, KEY_LEFT: _fight_action(0)
+				KEY_D, KEY_RIGHT: _fight_action(1)
+				KEY_R: _fight_action(3)
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_ESCAPE: _pause(not get_tree().paused)
@@ -252,3 +326,51 @@ func _input(event):
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		if game.page == "guess" and event.position.x > 490:
 			choose(stage.cup_at(event.position))
+
+func _fight_action(index: int):
+	if get_tree().paused or game.page != "fight": return
+	if index == 3:
+		game.withdraw()
+		if game.page != "fight": _refresh()
+	else:
+		game.fight.step(-1 if index == 0 else 1)
+
+func _combat(delta: float):
+	var f := game.fight
+	var cue := game.combat(delta,pull_key or pull_button.button_pressed)
+	pulse = maxf(0,pulse-1.7*delta)
+	match cue:
+		"chain","brace": sound.play("clink")
+		"swing": sound.play("slide")
+		"blood":
+			sound.play("knock")
+			stage.impact = 1
+			pulse = 1
+		"taken":
+			sound.play("knock")
+			stage.unmake()
+	stain.set_shader_parameter("pulse",pulse)
+	stain.set_shader_parameter("injury",float(f.wounds))
+	if game.page != "fight":
+		_refresh()
+		return
+	var lane := "LEFT" if f.side == -1 else "RIGHT"
+	match f.phase:
+		"windup","sweep":
+			title.text = "Chain on the "+lane.to_lower()
+			text.text = "Step to the opposite side. If you clear the swing, pull the gold memory from its chest."
+			var position_name := ["LEFT","CENTRE","RIGHT"][f.dodge+1] as String
+			callout.text = "SWING   /   "+lane+"         YOU   /   "+position_name
+		"brace":
+			title.text = "Pull it free"
+			text.text = "Hold Space or the extract button until the order comes loose."
+			callout.text = "DIRECTIVE    /    %d%%" % int(f.charge*100/f.PULL)
+		"hit":
+			callout.text = "HIT"
+			title.text = "Too late"
+		"fall":
+			for control in combat_bar.get_children():
+				if control is Button: control.hide()
+			title.text = "Unmade"
+			text.text = "A vault door. A voice. Guard this until you die."
+			callout.text = "DIRECTIVE EXTRACTED"

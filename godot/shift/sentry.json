@@ -1,0 +1,11 @@
+{
+	"construct.sentry": {
+		"memories": {"directive.protect_vault": {"weight_tier": "significant"}},
+		"baseline": {"dialogue_state": "guarding"},
+		"reactions": {
+			"directive.protect_vault": {
+				"extracted": {"dialogue_state": "inert", "add_quests": ["security_anomaly"]}
+			}
+		}
+	}
+}
