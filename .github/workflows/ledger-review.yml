@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -53,7 +53,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - uses: chickensoft-games/setup-godot@669df51f7f4c210f0b1d58fde5dd0a1b0f031c63 # v2
@@ -68,9 +68,17 @@ jobs:
           if ($null -eq $console) { throw 'Godot console missing' }
           $env:GODOT = $console.FullName
           "GODOT=$env:GODOT" >> $env:GITHUB_ENV
-          ./run_tests.ps1 -All
-          if ($LASTEXITCODE -ne 0) { throw 'Protected tests failed' }
+          $result = @(./run_tests.ps1 -All *>&1 | ForEach-Object { "$_" })
+          $code = $LASTEXITCODE
+          $result | Write-Host
+          foreach ($line in $result) {
+            if ($line -match '^(RESULT:|runner self-check:|FAIL  test_|RUNNER FAIL:)') {
+              Write-Host "::notice::$line"
+            }
+          }
+          if ($code -ne 0) { throw 'Protected tests failed' }
       - name: Challenge the installed game modes
+        if: ${{ !cancelled() && env.GODOT != '' }}
         shell: pwsh
         run: |
           function Invoke-LedgerProbe($script, $fps, $variant, $expected) {
@@ -78,7 +86,11 @@ jobs:
             $code = $LASTEXITCODE
             $output | Write-Host
             if ($code -ne 0 -or ($output -match 'ERROR:') -or @($output -match $expected).Count -ne 1) {
+              Write-Host "::error::Unexpected result for $script $variant, exit $code"
               throw "Unexpected result for $script $variant"
+            } else {
+              $summary = ($output -match $expected)[0]
+              Write-Host "::notice::$variant $summary"
             }
           }
           if (Test-Path godot/shift/after_hours.tscn) {
