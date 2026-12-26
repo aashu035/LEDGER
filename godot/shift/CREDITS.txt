@@ -1,0 +1,14 @@
+LEDGER   /   After Hours
+A self-contained playable study for the City of Arrears.
+Imara and Nessa are adults. Contains optional intimacy, gambling and bereavement.
+All sessions are temporary. The game never opens a player save.
+Click a choice or use its number. Esc pauses. M toggles sound. F11 toggles fullscreen.
+
+The scenes and city in the memory are generated illustrations. The Imara
+portrait adapts the supplied character references. Table games, instruments,
+glass, cloth and the hand sequence are rendered live in Godot.
+The skinned right hand adapts CC0 MakeHuman geometry and MPFB weights.
+https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data
+https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/src/mpfb/data/rigs/standard/weights.default.json
+Noto Serif is distributed under the SIL Open Font License. See NotoSerif-LICENSE.txt.
+Made with Godot Engine. https://godotengine.org/license/
