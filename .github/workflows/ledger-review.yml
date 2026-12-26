@@ -85,6 +85,14 @@ jobs:
             $output = @(& $env:GODOT --headless --path godot --fixed-fps $fps --script $script -- --after-hours --ledger-test $variant 2>&1 | ForEach-Object { "$_" })
             $code = $LASTEXITCODE
             $output | Write-Host
+            if ($variant -eq '--inventory') {
+              $inventory = @($output -match '^Vault inventory ')
+              if ($inventory.Count -ne 1) { throw 'Missing or duplicate vault inventory' }
+              $stats = ($inventory[0] -replace '^Vault inventory ', '') | ConvertFrom-Json
+              $message = "Vault CPU inventory · $([int]$stats.mesh_nodes) mesh nodes · $([int]$stats.mesh_resources) mesh resources · $([int]$stats.hand.vertices) hand vertices"
+              Write-Host "::notice::$message"
+              $message >> $env:GITHUB_STEP_SUMMARY
+            }
             if ($code -ne 0 -or ($output -match 'ERROR:') -or @($output -match $expected).Count -ne 1) {
               Write-Host "::error::Unexpected result for $script $variant, exit $code"
               throw "Unexpected result for $script $variant"
@@ -99,6 +107,7 @@ jobs:
             Invoke-LedgerProbe 'res://shift/checks/screen.gd' 30 '--probe' '^Screen: .*, 0 failures$'
           }
           if (Test-Path godot/shift/field_trial.tscn) {
+            Invoke-LedgerProbe (Resolve-Path stitch/checks/vault_assets.gd).Path 60 '--inventory' '^Vault asset failures 0$'
             foreach ($route in 'normal','turn','pause','range','miss','release') {
               Invoke-LedgerProbe 'res://shift/checks/field_route.gd' 20 "--$route" '^Field route failures 0$'
             }
