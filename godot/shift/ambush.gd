@@ -37,7 +37,7 @@ func step(direction: int):
 	if phase == "windup" and abs(direction) == 1:
 		dodge = direction
 
-func tick(dt: float, pulling: bool) -> String:
+func tick(dt: float, pulling: bool, exposed := Callable()) -> String:
 	t += dt
 	match phase:
 		"windup":
@@ -48,7 +48,9 @@ func tick(dt: float, pulling: bool) -> String:
 		"sweep":
 			if t >= SWEEP:
 				t = 0.0
-				if dodge != -side:
+				# Tabletop uses dodge direction. In the vault, check cover at impact.
+				var hit: bool = exposed.call() if exposed.is_valid() else dodge != -side
+				if hit:
 					wounds += 1
 					phase = "hit"
 					return "blood"

@@ -1,0 +1,259 @@
+extends "res://shift/vault.gd"
+## Continuous first-person alternative to the seated ambush.
+const Fight := preload("res://shift/ambush.gd")
+const TYPE := preload("res://shift/NotoSerif-Regular.ttf")
+var player := CharacterBody3D.new()
+var foley := preload("res://shift/foley.gd").new()
+var clang := AudioStreamPlayer3D.new()
+var objective := Label.new()
+var prompt := Label.new()
+var status := Label.new()
+var dot := Label.new()
+var hurt := ColorRect.new()
+var charge := ColorRect.new()
+var engaged := false
+var pulling := false
+var placing := false
+var opened := false
+var outcome := ""
+var cooldown := 0.0
+var steps := 0.0
+
+func _ready():
+	if not LedgerService.is_demo():
+		push_error("Use the Field Trial export or pass -- --after-hours")
+		get_tree().quit(2)
+		return
+	super._ready()
+	_build_vault()
+	_spawn()
+	_hud()
+	add_child(foley)
+	sound.connect(foley.play)
+	add_child(clang)
+	clang.position = Vector3.UP*1.5
+	clang.unit_size = 3
+	clang.stream = foley.voices.clink.stream
+	hand.gesture_completed.connect(_gesture_done)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# Only this node handles pause. The hand, audio and gate freeze.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for child in get_children():
+		child.process_mode = Node.PROCESS_MODE_PAUSABLE
+
+func _spawn():
+	sentinel = preload("res://shift/construct.gd").new()
+	board.add_child(sentinel)
+	sentinel.build(self)
+	sentinel.scale = Vector3.ONE*1.83
+	fight = Fight.new(RandomNumberGenerator.new())
+	sentinel.pose(fight,0)
+	var post := StaticBody3D.new()
+	add_child(post)
+	var c := CollisionShape3D.new()
+	post.add_child(c)
+	c.shape = CylinderShape3D.new()
+	c.shape.height = 2.5
+	c.shape.radius = 0.70
+	c.position.y = 1.25
+	add_child(player)
+	player.collision_mask = COVER | 1
+	var body := CollisionShape3D.new()
+	player.add_child(body)
+	body.shape = CapsuleShape3D.new()
+	body.shape.height = 1.74
+	body.shape.radius = 0.28
+	body.position.y = 0.87
+	player.position = Vector3(0,0,6.92)
+	lens.reparent(player,false)
+	lens.position = Vector3(0,1.58,0)
+	lens.rotation.x = -0.088
+
+func _label(layer, l: Label, y: float, sz: int, tint: String):
+	layer.add_child(l)
+	l.position = Vector2(0,y)
+	l.size = Vector2(1280,0)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size",sz)
+	l.add_theme_color_override("font_color",Color(tint))
+	l.add_theme_color_override("font_outline_color",Color("090f15"))
+	l.add_theme_constant_override("outline_size",6)
+
+func _hud():
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	layer.add_child(hurt)
+	hurt.size = Vector2(1280,720)
+	hurt.color = Color(0.84,0.045,0,0)
+	_label(layer,objective,25,23,"fff6e2")
+	objective.add_theme_font_override("font",TYPE)
+	_label(layer,prompt,572,21,"ffffff")
+	_label(layer,status,662,17,"e3e7ec")
+	_label(layer,dot,341,24,"ffefd9")
+	dot.text = "•"
+	layer.add_child(charge)
+	charge.color = Color("ffba58")
+
+func _notification(what):
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and outcome.is_empty():
+		_pause(true)
+
+func _pause(value: bool):
+	pulling = false
+	fight.charge = 0.0
+	get_tree().paused = value
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if value else Input.MOUSE_MODE_CAPTURED
+	if value:
+		prompt.text = "Paused     /     Esc   Resume     /     R   Restart     /     Q   Quit"
+		charge.hide()
+
+func _input(event):
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE and outcome.is_empty():
+			_pause(not get_tree().paused)
+			return
+		if get_tree().paused or not outcome.is_empty():
+			if event.keycode == KEY_R:
+				get_tree().paused = false
+				get_tree().reload_current_scene()
+			elif event.keycode == KEY_Q: get_tree().quit()
+			return
+		if event.keycode == KEY_M:
+			AudioServer.set_bus_mute(0,not AudioServer.is_bus_mute(0))
+	if get_tree().paused or not outcome.is_empty(): return
+	if event is InputEventMouseMotion:
+		player.rotate_y(-event.screen_relative.x*0.0024)
+		lens.rotation.x = clampf(lens.rotation.x-event.screen_relative.y*0.0024,-1.22,1.25)
+	if event.is_action_released("interact"):
+		pulling = false
+		fight.charge = 0.0
+	if event.is_action_pressed("interact"):
+		pulling = true
+		if _can_place():
+			placing = true
+			hand.play_deposit(WELL)
+
+func _gesture_done(action: StringName):
+	if action == &"deposit":
+		opened = true
+		hand.hide()
+		socket.material_override = fire
+		foley.play("knock")
+		gate.create_tween().set_trans(Tween.TRANS_SINE).tween_property(gate,"position:y",3.1,1.15)
+
+func _flat() -> Vector3:
+	return Vector3(player.position.x,0,player.position.z)
+
+func _visible_from(origin: Vector3) -> bool:
+	var ray := PhysicsRayQueryParameters3D.create(origin,lens.global_position,COVER)
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+func _exposed() -> bool:
+	return _flat().length() <= RADIUS and _visible_from(Vector3.UP*1.35)
+
+func _focused(target: Vector3) -> bool:
+	var offset := target-lens.global_position
+	return offset.length() <= 1.92 and -lens.global_basis.z.dot(offset.normalized()) > 0.88 and _visible_from(target)
+
+func _can_place() -> bool:
+	return not placing and fight.extracted() and not hand._is_busy and _focused(WELL)
+
+func _move(dt: float):
+	var raw := Input.get_vector("move_left","move_right","move_forward","move_back")
+	var pace := 5.85 if Input.is_physical_key_pressed(KEY_SHIFT) else 3.6
+	var wish := player.basis*Vector3(raw.x,0,raw.y)*pace
+	player.velocity = player.velocity.move_toward(wish,dt*32)
+	player.move_and_slide()
+	var speed := player.get_real_velocity().length()
+	steps += dt*speed
+	lens.position.y = 1.58 + 0.012*sin(steps*7)*minf(1.0,speed)
+	if steps >= 1.8:
+		steps -= 1.8
+		foley.play("slide")
+
+func _physics_process(dt):
+	if get_tree().paused or not outcome.is_empty(): return
+	_move(dt)
+	clock_hand.rotation.z -= dt*TAU/60.0
+	var dist := _flat().length()
+	hurt.color.a = maxf(0.0,hurt.color.a-dt)
+	cooldown = maxf(0.0,cooldown-dt)
+	var near_core := _focused(sentinel.core.global_position)
+	if not engaged and dist < 5.6:
+		engaged = true
+		if DisplayServer.get_name() != "headless": clang.play()
+	if not fight.extracted():
+		sentinel.rotation.y = atan2(player.position.x,player.position.z)
+	if engaged and fight.phase != "hit" and (fight.phase != "fall" or fight.t < 2.0):
+		var result: String = fight.tick(dt,pulling and near_core,_exposed)
+		match result:
+			"swing": foley.play("slide")
+			"chain":
+				if DisplayServer.get_name() != "headless": clang.play()
+			"brace": foley.play("knock")
+			"blood":
+				hurt.color.a = 0.51
+				foley.play("knock")
+				cooldown = 0.85
+			"taken":
+				hand.show()
+				hand.play_extraction(sentinel.core)
+			"blocked": _finish("Directive refused")
+	if fight.phase == "hit" and cooldown <= 0:
+		if fight.wounds >= 2: _finish("The vault kept you")
+		else: fight._next()
+	sentinel.pose(fight,dt)
+	if opened and player.position.z < -8.35: _finish("Escaped with the vault open")
+	_feedback(dist,near_core)
+
+func _feedback(dist: float, near_core: bool):
+	var exposed := _exposed()
+	border.visible = not fight.extracted()
+	pulse_ring.visible = fight.phase == "sweep"
+	if pulse_ring.visible:
+		pulse_ring.scale = Vector3.ONE*maxf(0.1,RADIUS*fight.t/Fight.SWEEP)
+	alarm.albedo_color = Color("6de7ff") if fight.phase == "brace" else Color("fd5333")
+	objective.text = "Steal the bailiff’s directive"
+	status.text = "W A S D    Move      /      Mouse    Look      /      Shift    Run      /      Esc    Pause"
+	if fight.wounds: status.text = "Wounded     /     One strike left                     Esc    Pause"
+	charge.visible = fight.charge > 0.0 and fight.phase == "brace"
+	charge.size = Vector2(240.0*fight.charge/Fight.PULL,5)
+	charge.position = Vector2(640-charge.size.x*0.5,613)
+	if not outcome.is_empty():
+		objective.text = outcome
+		prompt.text = "R   Play again     /     Q   Quit"
+		status.text = ""
+		dot.hide()
+	elif opened:
+		objective.text = "Get through the gate"
+		prompt.text = ""
+	elif placing:
+		prompt.text = "Releasing the lock"
+		objective.text = ""
+	elif fight.extracted():
+		objective.text = "Take the directive to the blue socket below the clock"
+		prompt.text = "E    Unlock the gate" if _can_place() else ""
+	elif not engaged:
+		prompt.text = "Approach the ring   /   Use the pillars for cover"
+	elif fight.phase == "hit":
+		prompt.text = "Hit!    Get out of the ring"
+	elif fight.phase == "brace":
+		var hint := "Hold E    Draw the directive" if near_core else "Move in and aim at the glass"
+		prompt.text = "%s     /     %.1f s" % [hint, Fight.RECOVERY-fight.t]
+	elif exposed:
+		prompt.text = "Break sight or leave the ring!"
+	else:
+		prompt.text = "In cover" if dist <= RADIUS else "Clear of the strike"
+		prompt.text += "     /     Wait for the swing"
+
+func _finish(message: String):
+	outcome = message
+	clang.stop()
+	foley.stop()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _exit_tree():
+	clang.stop()
+	clang.stream = null
+	foley.stop()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
