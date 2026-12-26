@@ -42,7 +42,7 @@ void fragment() {
 		skin += scar * vec3(0.14,0.13,0.115);
 		skin *= 0.96 + 0.06 * sin(p.y * 42.0 + p.x * 21.0);
 		skin = mix(skin,vec3(0.96,0.59,0.19),polish);
-		EMISSION = vec3(0.28,0.115,0.017) * polish * (0.63 + 0.24 * pore);
+		EMISSION = vec3(0.13,0.062,0.014) * polish * (0.63 + 0.24 * pore);
 	} else {
 		p.x = abs(p.x);
 		float front = smoothstep(0.015,0.061,-pos.z);

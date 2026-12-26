@@ -6,9 +6,9 @@ extends Node3D
 signal gesture_phase_changed(phase: StringName)
 signal gesture_completed(action: StringName)
 
-const GRIP := Vector3(-0.013, 0.103, -0.145)
+const GRIP := Vector3(-0.026, 0.249, -0.135)
 const REST := Vector3(0.47, -0.55, -0.205)
-const WRIST_ANGLE := Vector3(0.25, 0.68, 0.31)
+const WRIST_ANGLE := Vector3(0.25, 0.49, 0.17)
 const REST_JOINTS := preload("res://shift/hand_pivots.gd").JOINTS
 const Finishes := preload("res://shift/finishes.gd")
 const GOLD := Color(1.0, 0.61, 0.17)
@@ -155,7 +155,7 @@ func play_extraction(source: Node3D) -> void:
 	_gesture.chain().tween_callback(func(): gesture_phase_changed.emit(&"grasp"))
 	_gesture.tween_method(_set_grasp, 0.05, 0.68, 0.28)
 	_gesture.tween_callback(func(): gesture_phase_changed.emit(&"pull"))
-	_gesture.tween_property(_shoulder, "position", Vector3(0.34, -0.46, -0.15), 0.48).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_gesture.tween_property(_shoulder, "position", Vector3(0.33, -0.38, -0.125), 0.48).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_gesture.parallel().tween_property(_elbow, "rotation:x", deg_to_rad(4.0), 0.48)
 	_gesture.parallel().tween_property(_wrist, "rotation:x", deg_to_rad(10.0), 0.48)
 	_gesture.chain().tween_interval(0.18)
@@ -217,13 +217,13 @@ func _set_grasp(amount: float) -> void:
 	# MCP, PIP and DIP joints curl together with a slight ulnar bias.
 	for digit in range(1, 5):
 		var base := 1 + 3 * digit
-		var curl := lerpf(0.12, 0.68, amount / 0.68) * (0.82 + digit * 0.055)
+		var curl := lerpf(0.12, 0.38, amount / 0.68) * (0.82 + digit * 0.055)
 		_skeleton.set_bone_pose_rotation(base, Quaternion(Vector3.RIGHT, curl * 0.65 + digit * 0.058))
 		_skeleton.set_bone_pose_rotation(base + 1, Quaternion(Vector3.RIGHT, curl * 0.84 + 0.105))
 		_skeleton.set_bone_pose_rotation(base + 2, Quaternion(Vector3.RIGHT, curl * 0.56))
-	_skeleton.set_bone_pose_rotation(1, Quaternion(Vector3.UP, amount * 0.69 + 0.06))
+	_skeleton.set_bone_pose_rotation(1, Quaternion(Vector3.UP, amount * 0.19 + 0.016))
 	_skeleton.set_bone_pose_rotation(2, Quaternion(Vector3.RIGHT, amount * 0.39))
-	_skeleton.set_bone_pose_rotation(3, Quaternion(Vector3.UP, amount * 0.54))
+	_skeleton.set_bone_pose_rotation(3, Quaternion(Vector3.UP, amount * 0.25))
 
 
 func _create_memory_orb() -> void:

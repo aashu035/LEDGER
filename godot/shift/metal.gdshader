@@ -40,7 +40,12 @@ void fragment(){
 	METALLIC = clamp(metal - oxide * 0.73 + burnish * 0.16,0.0,1.0);
 	ROUGHNESS = clamp(1.0-gloss + oxide * 0.28 + (patch.g-0.5) * 0.32 - burnish * 0.12,0.22,0.96);
 	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4((patch.ba - 0.5) * 0.24, (patch.g - 0.5) * 0.07,0.0)).xyz);
-	// Broad cool reflected skylight for the compatibility renderer.
-	vec3 reflected = (INV_VIEW_MATRIX * vec4(reflect(-VIEW,NORMAL),0.0)).xyz;
-	EMISSION = vec3(0.14,0.22,0.26) * smoothstep(0.15,0.58,reflected.y) * METALLIC * (1.0-ROUGHNESS);
+	// Approximate the tall window, mullions and warm strip reflected in brass.
+	vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW,NORMAL),0.0)).xyz;
+	float sky = smoothstep(0.27,0.97,r.y);
+	float window = smoothstep(0.82,0.98,dot(r,normalize(vec3(0.81,0.29,0.42))));
+	window *= 0.37+0.63*smoothstep(0.17,0.5,abs(sin(r.z*21.0)));
+	float lamp = exp(-abs(r.x+0.76)*14.0)*smoothstep(-0.3,0.18,r.y);
+	EMISSION = (vec3(0.1,0.17,0.19)*sky+vec3(0.7,0.83,0.92)*window+
+		vec3(1.0,0.72,0.42)*lamp)*METALLIC*(1.0-ROUGHNESS);
 }

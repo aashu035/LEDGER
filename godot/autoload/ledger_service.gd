@@ -51,6 +51,9 @@ var _claim_name := ""
 func _ready() -> void:
 	if _ledger != null:
 		return # already set up (tests call setup() directly)
+	if is_demo():
+		start_demo()
+		return
 	var save := DEFAULT_LOG
 	if OS.get_cmdline_user_args().has("--ledger-test"):
 		# One temp save per process, so parallel test runs don't share a lock.
@@ -68,6 +71,21 @@ func _ready() -> void:
 		push_error("LedgerService: " + problem)
 	elif not _ledger.recovery_note.is_empty():
 		push_warning("LedgerService: save repaired after a crash: " + _ledger.recovery_note)
+
+
+## A release build of the short game has no disk log and never claims a save.
+## Keep the production writer and --ledger-test paths independent.
+func is_demo() -> bool:
+	return OS.has_feature("after_hours") or OS.get_cmdline_user_args().has("--after-hours")
+
+
+func start_demo() -> void:
+	if not is_demo():
+		return
+	_rules = NpcRules.from_file(DEFAULT_RULES)
+	_dialogue_dir = DEFAULT_DIALOGUE_DIR
+	startup_error = _rules.load_error
+	_ledger = Ledger.new(_rules)
 
 
 func _notification(what: int) -> void:
