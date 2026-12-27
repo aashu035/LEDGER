@@ -113,3 +113,51 @@ jobs:
               Invoke-LedgerProbe 'res://shift/checks/field_route.gd' 20 "--$route" '^Field route failures 0$'
             }
           }
+
+  vault-views:
+    if: github.event_name == 'push' && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: select
+        name: Choose prior version of the same room
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test -f godot/shift/field_trial.tscn || exit 0
+          base="$BEFORE"
+          if [[ -z "$base" || "$base" =~ ^0+$ ]] || ! git cat-file -e "$base:stitch/checks/pair_vault.sh" 2>/dev/null; then
+            # First comparison uses the original, pre-architecture Field Trial.
+            base=37a8f312678929726f633541e522e1140f7c5715
+            if ! git merge-base --is-ancestor "$base" HEAD; then
+              echo "No comparable baseline for this branch." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          if git diff --quiet "$base" HEAD -- godot/shift godot/project.godot stitch/checks/vault_views.gd stitch/checks/pair_vault.sh; then exit 0; fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+      - if: steps.select.outputs.base != ''
+        uses: chickensoft-games/setup-godot@669df51f7f4c210f0b1d58fde5dd0a1b0f031c63 # v2
+        with:
+          version: '4.7.2'
+          use-dotnet: false
+          cache: false
+      - if: steps.select.outputs.base != ''
+        id: render
+        name: Render both revisions using the same inspection cameras
+        env:
+          BASE: ${{ steps.select.outputs.base }}
+        run: xvfb-run -a -s "-screen 0 1280x720x24" bash stitch/checks/pair_vault.sh "$BASE"
+      - if: steps.render.outputs.pairs != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: vault-views
+          path: ${{ steps.render.outputs.pairs }}
+          if-no-files-found: error
+          retention-days: 7

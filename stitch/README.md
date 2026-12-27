@@ -54,3 +54,5 @@ godot --audio-driver Dummy --resolution 960x540 --path godot --script "$PWD/stit
 ```
 
 Inspect the seven `*-pair.png` files in the printed directory. Prior build is left. The camera, attack side and simulation are staged, and the exit view raises the gate. Include one adverse view, revisions, visible difference and any regression per agent. Keep the originals with the report. If framing or exposure changed, disclose it and repeat from a control angle. Use the actual input replay for movement and timing.
+
+For branch pushes, the vault-views job compares the previous push with the current commit on a software renderer. The first run uses the pre-architecture Field Trial at 37a8f31 when available in history. The job skips unrelated changes and PR events. Download **vault-views** from the Actions run within seven days. It contains paired images and revision IDs. On Linux with a working graphical display and Godot 4.7.2, run `bash stitch/checks/pair_vault.sh 37a8f31` from the repo root to compare that baseline against your committed HEAD. The harness uses a separate temporary directory and ignores local edits.
