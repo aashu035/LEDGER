@@ -8,9 +8,8 @@ var clang := AudioStreamPlayer3D.new()
 var objective := Label.new()
 var prompt := Label.new()
 var status := Label.new()
-var dot := Label.new()
+var sight := preload("res://shift/vault_sight.gd").new()
 var hurt := ColorRect.new()
-var charge := ColorRect.new()
 var engaged := false
 var pulling := false
 var placing := false
@@ -103,14 +102,19 @@ func _hud():
 	layer.add_child(hurt)
 	hurt.size = Vector2(1280,720)
 	hurt.color = Color(0.84,0.045,0,0)
-	_label(layer,objective,25,23,"fff6e2")
+	layer.add_child(sight)
+	var title := Label.new()
+	_label(layer,title,26,16,"ffe2af")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	title.position.x = 42
+	title.text = "T H E   A P P E A L"
+	_label(layer,objective,49,26,"fff7e7")
+	objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	objective.position.x = 40
+	objective.size.x = 1190
 	objective.add_theme_font_override("font",TYPE)
-	_label(layer,prompt,572,21,"ffffff")
-	_label(layer,status,662,17,"e3e7ec")
-	_label(layer,dot,341,24,"ffefd9")
-	dot.text = "•"
-	layer.add_child(charge)
-	charge.color = Color("ffba58")
+	_label(layer,prompt,606,23,"fff9ef")
+	_label(layer,status,660,18,"e9e7df")
 
 func _notification(what):
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
@@ -126,7 +130,7 @@ func _pause(value: bool):
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if value else Input.MOUSE_MODE_CAPTURED
 	if value:
 		prompt.text = "Paused     /     Esc   Resume     /     R   Restart     /     Q   Quit"
-		charge.hide()
+		sight.update_aim(false,0.0,false)
 
 func _input(event):
 	if closing: return
@@ -269,18 +273,17 @@ func _feedback(dist: float, near_core: bool):
 		pulse_ring.scale = Vector3.ONE*maxf(0.1,RADIUS*fight.t/Fight.SWEEP)
 	alarm.albedo_color = Color("6de7ff") if fight.phase == "brace" else Color("fd5333")
 	objective.text = "Steal the bailiff’s directive"
-	status.text = "W A S D    Move      /      Mouse    Look      /      Shift    Run      /      Esc    Pause"
-	if fight.wounds: status.text = "Wounded     /     One strike left                     Esc    Pause"
-	charge.visible = fight.charge > 0.0 and fight.phase == "brace"
-	charge.size = Vector2(240.0*fight.charge/Fight.PULL,5)
-	charge.position = Vector2(640-charge.size.x*0.5,613)
+	status.text = "WASD    Move        Mouse    Look        Shift    Run        Esc    Pause" if not engaged else ""
+	if fight.wounds: status.text = "Wounded    /    One strike left"
+	var recovering: bool = fight.phase == "brace" and near_core
+	sight.update_aim(recovering or _can_place(),fight.charge/Fight.PULL if recovering else 0.0,
+			outcome.is_empty() and not placing)
 	if not outcome.is_empty():
 		objective.text = outcome
 		prompt.text = "R   Play again     /     Q   Quit"
 		status.text = ""
 		if opened:
 			status.text = "Appeals open   /   Your seal is on the theft" if fight.destination() == "bell" else "Order filed   /   The ward lost its right to appeal"
-		dot.hide()
 	elif opened:
 		objective.text = "Get through the gate"
 		prompt.text = ""
@@ -291,19 +294,20 @@ func _feedback(dist: float, near_core: bool):
 		prompt.text = "Sounding the appeal" if delivering_to == BELL else "Filing the order"
 		objective.text = ""
 	elif fight.extracted():
-		objective.text = "Left   /   Warn the ward          Right   /   File the order"
+		objective.text = "Bell on the left   /   Vault on the right"
+		status.text = "Ring to warn the ward or file the order in silence."
 		prompt.text = ""
 		if _can_place():
 			prompt.text = "E    Ring for appeals   /   Your theft goes on record" if _focused(BELL) else "E    Open quietly   /   The ward loses its appeal"
 	elif not engaged:
-		prompt.text = "Approach the ring   /   Use the pillars for cover"
+		prompt.text = "Shelter behind a pillar when the chain swings"
 	elif fight.phase == "hit":
 		prompt.text = "Hit!    Get out of the ring"
 	elif fight.phase == "brace":
 		var hint := "Hold E    Draw the directive" if near_core else "Move in and aim at the glass"
 		prompt.text = "%s     /     %.1f s" % [hint, Fight.RECOVERY-fight.t]
 	elif exposed:
-		prompt.text = "Break sight or leave the ring!"
+		prompt.text = "Behind a pillar or out of the ring!"
 	else:
 		prompt.text = "In cover" if dist <= RADIUS else "Clear of the strike"
 		prompt.text += "     /     Wait for the swing"

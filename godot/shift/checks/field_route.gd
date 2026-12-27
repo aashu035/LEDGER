@@ -38,6 +38,7 @@ func run():
 	var toward := KEY_A if left else KEY_D
 	var center := KEY_D if left else KEY_A
 	var end := 425
+	if variant == "appeal": end = 455
 	if variant == "late": end = 552
 	if variant == "clearance": end = 507
 	if variant == "restart": end = 407
@@ -159,6 +160,10 @@ func run():
 				check(s.fight.destination() == ("bell" if left else "vault"),"aim selects destination")
 				check(s.fight.ledger.states_snapshot() == s.fight.ledger.rebuild_states(),"rebuilding log preserves the consequences")
 			424: check(s.outcome == ("The ward heard the bell" if left else "Escaped with the vault open") and s.fight.wounds == 0,"walk through unharmed")
+		# Lift the player's gaze to the swinging bell, then find the gate.
+		if variant == "appeal":
+			if frame >= 369 and frame < 380: look(0,-17)
+			if frame >= 383 and frame < 394: look(0,17)
 		if frame >= 214 and frame < 225: look(25,0)
 		if frame >= 262 and frame < 267: look(-55,18.8)
 		if frame >= 306 and frame < 314: look(0,-11.75)
