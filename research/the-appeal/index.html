@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Hours We Owe · Case reader</title>
+<style>
+*{box-sizing:border-box}body{background:#0e1b21;color:#f8efde;margin:0;font:16px/1.55 system-ui}
+main{max-width:1120px;margin:auto;padding:4vw 4vw 8vw}h1,h2,h3{font-family:Georgia,serif;font-weight:400;margin:0;line-height:1.12;text-wrap:balance}
+h1{font-size:clamp(2.75rem,6vw,5.6rem);margin:12px 0}h2{font-size:2rem;margin:.5em 0}h3{font-size:1.3rem}
+small,summary{color:#f7be87;font:bold .78rem system-ui;letter-spacing:.135em;text-transform:uppercase}
+header{border-bottom:1px solid #42606b;padding-bottom:1em}header p{max-width:65ch;color:#b5c9cc}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:4vw;margin-top:2em}
+button,select{font:inherit;color:inherit;background:#142a34;padding:9px 13px;border:1px solid #507380;border-radius:4px;cursor:pointer}
+button{margin:4px 3px 4px 0}button:hover,summary:hover{background:#294650}
+select{width:100%;margin:4px 0 14px}summary{cursor:pointer;padding:1.2em 0}form label{display:block}
+aside{align-self:start;background:#f4e9d4;color:#162933;padding:26px;position:sticky;top:12px;border-top:5px solid #d99353}
+aside small{color:#964322}aside h2{font-size:clamp(1.7rem,4vw,2.45rem)}aside summary{color:#924225}
+aside ul{padding-left:1.25em;font-size:.93rem}li+li{margin-top:.45em}details{border-top:1px solid #77909555;margin-top:1em}
+details label{padding:.45em 0}input{width:18px;height:18px;vertical-align:middle;accent-color:#c97643}
+#hint{color:#bbd2d4}#route{font-size:1rem}#route strong{color:#7e3116}
+@media(max-width:740px){.grid{display:flex;flex-direction:column}aside{position:static}main{padding:6vw}nav{display:flex;flex-wrap:wrap;gap:5px}}
+</style>
+<main><header><small>Ledger &nbsp; / &nbsp; Case reader &nbsp; + &nbsp; Development draft</small>
+<h1>The Hours We Owe</h1>
+<p>Try a route through the proposed story. Change one decision and see who still has a case at dawn. Only the vault encounter is playable in the Godot build. This reader keeps everything local and resets on reload.</p>
+<nav aria-label="Example routes"><button>Protect the roll</button><button>Lose the witness</button><button>Accept a deal</button><button>Miss the hour</button></nav>
+</header>
+<div class="grid"><form><h2>What did Imara do?</h2><div id="choices"></div>
+<details><summary>Other encounters &amp; setbacks</summary><div id="extra"></div></details>
+<p id="hint"></p></form>
+<aside><small id="letter"></small><div aria-live="polite"><h2 id="heading"></h2><p id="dawn"></p><div id="route"></div></div>
+<details><summary>Follow the evidence</summary><ul id="consequences"></ul></details></aside></div>
+</main>
+<script src="reading.js"></script>
+<script>
+const byId = id => document.getElementById(id);
+const selects = scenes.map(([label, ...options],i) => {
+  const field = document.createElement('label');
+  const box = document.createElement('select');
+  field.textContent = label;
+  options.forEach(t => box.add(new Option(t)));
+  field.append(box); byId('choices').append(field);
+  return box;
+});
+const extras = ['A · Admit the arrangement with the tailor','B · Protect the workshop shutters',
+'C · Obtain a joint receipt','D · Give up the reserved seat','E · Wait at the stove',
+'01 · Use the roofs and help the porter','B · Pay for repairs with the office seal',
+'07 · Trade the warrant to release Tev','08 · Get caught on the way out'].map(t => {
+  const box=document.createElement('input');box.type='checkbox';
+  const label=document.createElement('label');label.append(box,' '+t);byId('extra').append(label);
+  return box;
+});
+const mornings = {
+ A:['The benches fill','The ward has an hour, the evidence survived and forty-seven claims can be identified. The clerk starts calling names.'],
+ B:['The queue without names','The bell rang. The room must hear whoever turns up, but the missing proof or records keep the group case from proceeding.'],
+ C:['A private Thursday','The official hour is gone. Evidence survived. Rusk offers a single subsidised buy-back.'],
+ D:['Still employed','The office keeps the order. The Fence offers Orra her skill against future labour. She tears the contract along the fold.']
+};
+function refresh(){
+  const x=selects.map(b=>b.selectedIndex),f=extras.map(b=>b.checked);
+  const r=readCase(x,f);
+  byId('letter').textContent='Morning '+r.outcome+'   /   Public baths';
+  byId('heading').textContent=mornings[r.outcome][0];
+  byId('dawn').textContent=mornings[r.outcome][1];
+  byId('route').replaceChildren(...[r.effects[2],r.effects[12],r.effects[14],r.effects[16]].map(t=>{
+    const p=document.createElement('p');p.textContent=t;return p;
+  }));
+  byId('consequences').replaceChildren(...r.effects.map(t=>{const item=document.createElement('li');item.textContent=t;return item;}));
+  const issues=[];
+  if(x[6]===1 && !f[5]) issues.push('No porter brought down the cradle. Saving the worker costs the die.');
+  if(x[4]===2 && !f[7]) issues.push('Tev is detained. A warrant could buy his release.');
+  if(x[1]!==0 && x[9]===0) issues.push('The clerk cannot sign an anonymous impression.');
+  byId('hint').textContent=issues.join(' ');
+}
+const samples=[[0,0,1,0,0,2,0,0,0,0,1],[1,1,2,0,3,1,3,0,0,1,1],[1,2,1,0,0,0,0,1,1,1,1],[0,1,0,2,2,1,3,1,0,1,2]];
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{
+  selects.forEach((s,j)=>s.selectedIndex=samples[i][j]);
+  extras.forEach(e=>e.checked=false);refresh();
+});
+document.querySelector('form').onchange=refresh;
+document.querySelector('nav button').click();
+</script></html>
