@@ -14,7 +14,16 @@ var charge := ColorRect.new()
 var engaged := false
 var pulling := false
 var placing := false
-var opened := false
+# Transfer intent is transient. The in-memory Ledger owns the outcome.
+const BellRig := preload("res://shift/appeal_bell.gd")
+const BELL := BellRig.SOCKET
+const INTERVAL := 6.0
+var appeal := BellRig.new()
+var beacon := OmniLight3D.new()
+var delivering_to := Vector3.ZERO
+var toll_time := 0.0
+var opened: bool:
+	get: return fight != null and not fight.destination().is_empty()
 var outcome := ""
 var cooldown := 0.0
 var steps := 0.0
@@ -29,6 +38,13 @@ func _ready():
 	get_tree().auto_accept_quit = false
 	_build_vault()
 	_spawn()
+	board.add_child(appeal)
+	appeal.build(self)
+	board.add_child(beacon)
+	beacon.position = BELL+Vector3(0,1.28,0.63)
+	beacon.light_color = Color("ff673a")
+	beacon.light_energy = 0
+	beacon.omni_range = 5
 	_hud()
 	add_child(foley)
 	sound.connect(foley.play)
@@ -137,15 +153,44 @@ func _input(event):
 		pulling = true
 		if _can_place():
 			placing = true
-			hand.play_deposit(WELL)
+			delivering_to = BELL if _focused(BELL) else WELL
+			ball.position = delivering_to
+			hand.play_deposit(delivering_to)
 
 func _gesture_done(action: StringName):
-	if action == &"deposit":
-		opened = true
-		hand.hide()
+	if action != &"deposit" or not placing: return
+	placing = false
+	var error: String = fight.dispatch(delivering_to == BELL)
+	if not error.is_empty():
+		ball.hide()
+		_finish(error)
+		return
+	hand.hide()
+	if fight.destination() == "bell":
+		_toll()
+	else:
 		socket.material_override = fire
 		foley.play("knock")
 		gate.create_tween().set_trans(Tween.TRANS_SINE).tween_property(gate,"position:y",3.1,1.15)
+
+func _toll():
+	appeal.toll()
+	foley.play("bell")
+	toll_time = 0.0
+
+func _appeal_cycle(dt: float):
+	toll_time += dt
+	if toll_time >= INTERVAL: _toll()
+	beacon.light_energy = 6.0*exp(-toll_time*1.8)
+	clock_hand.rotation.z += dt*TAU/INTERVAL
+	var rise := smoothstep(0.12,1.04,toll_time)
+	var fall := smoothstep(2.60,3.42,toll_time)
+	var height := 3.1*(rise-fall)
+	# A descending gate must never trap the capsule. This margin exceeds
+	# one sprint tick and covers the bar depth on both sides of the plane.
+	if height < gate.position.y and absf(player.position.z-gate.position.z) < 0.60:
+		return
+	gate.position.y = height
 
 func _flat() -> Vector3:
 	return Vector3(player.position.x,0,player.position.z)
@@ -162,7 +207,7 @@ func _focused(target: Vector3) -> bool:
 	return offset.length() <= 1.92 and -lens.global_basis.z.dot(offset.normalized()) > 0.88 and _visible_from(target)
 
 func _can_place() -> bool:
-	return not placing and fight.extracted() and not hand._is_busy and _focused(WELL)
+	return not placing and not opened and fight.extracted() and not hand._is_busy and (_focused(WELL) or _focused(BELL))
 
 func _move(dt: float):
 	var raw := Input.get_vector("move_left","move_right","move_forward","move_back")
@@ -180,7 +225,10 @@ func _move(dt: float):
 func _physics_process(dt):
 	if get_tree().paused or not outcome.is_empty(): return
 	_move(dt)
-	clock_hand.rotation.z -= dt*TAU/60.0
+	if fight.destination() == "bell":
+		_appeal_cycle(dt)
+	else:
+		clock_hand.rotation.z -= dt*TAU/60.0
 	var dist := _flat().length()
 	hurt.color.a = maxf(0.0,hurt.color.a-dt)
 	cooldown = maxf(0.0,cooldown-dt)
@@ -209,7 +257,8 @@ func _physics_process(dt):
 		if fight.wounds >= 2: _finish("The vault kept you")
 		else: fight._next()
 	sentinel.pose(fight,dt)
-	if opened and player.position.z < -8.35: _finish("Escaped with the vault open")
+	if opened and player.position.z < -8.35:
+		_finish("The ward heard the bell" if fight.destination() == "bell" else "Escaped with the vault open")
 	_feedback(dist,near_core)
 
 func _feedback(dist: float, near_core: bool):
@@ -229,16 +278,23 @@ func _feedback(dist: float, near_core: bool):
 		objective.text = outcome
 		prompt.text = "R   Play again     /     Q   Quit"
 		status.text = ""
+		if opened:
+			status.text = "Appeals open   /   Your seal is on the theft" if fight.destination() == "bell" else "Order filed   /   The ward lost its right to appeal"
 		dot.hide()
 	elif opened:
 		objective.text = "Get through the gate"
 		prompt.text = ""
+		if fight.destination() == "bell":
+			objective.text = "Appeals open   /   Escape between tolls"
+			prompt.text = "Through the gate!" if gate.position.y > 1.85 else "Next opening in %.1f s" % (0.64-toll_time if toll_time < 0.64 else INTERVAL+0.64-toll_time)
 	elif placing:
-		prompt.text = "Releasing the lock"
+		prompt.text = "Sounding the appeal" if delivering_to == BELL else "Filing the order"
 		objective.text = ""
 	elif fight.extracted():
-		objective.text = "Take the directive to the blue socket below the clock"
-		prompt.text = "E    Unlock the gate" if _can_place() else ""
+		objective.text = "Left   /   Warn the ward          Right   /   File the order"
+		prompt.text = ""
+		if _can_place():
+			prompt.text = "E    Ring for appeals   /   Your theft goes on record" if _focused(BELL) else "E    Open quietly   /   The ward loses its appeal"
 	elif not engaged:
 		prompt.text = "Approach the ring   /   Use the pillars for cover"
 	elif fight.phase == "hit":

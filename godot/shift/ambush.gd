@@ -80,3 +80,23 @@ func tick(dt: float, pulling: bool, exposed := Callable()) -> String:
 		"fall":
 			if t >= 1.95: return "down"
 	return ""
+
+# Only the vault continues past the extraction. The hall records a diversion
+# to the public bell as theft. Both destinations retain the original event.
+func dispatch(to_bell: bool) -> String:
+	var source := ledger.open_extraction(TARGET,DIRECTIVE)
+	if source == null: return "No directive in hand"
+	if not destination().is_empty(): return "Directive already delivered"
+	var entry := source.copy()
+	entry.action = "stolen" if to_bell else "deposited"
+	entry.event_id = "vault-002"
+	entry.related_event_id = source.event_id
+	entry.timestamp = str(Time.get_ticks_msec())
+	return ledger.record(entry)
+
+func destination() -> String:
+	if ledger.event_count() < 2: return ""
+	var state := ledger.npc_state(TARGET)
+	if state.dialogue_state == "warning_sounded": return "bell"
+	if state.dialogue_state == "order_filed": return "vault"
+	return ""

@@ -4,7 +4,9 @@
 		"baseline": {"dialogue_state": "guarding"},
 		"reactions": {
 			"directive.protect_vault": {
-				"extracted": {"dialogue_state": "inert", "add_quests": ["security_anomaly"]}
+				"extracted": {"dialogue_state": "inert", "add_quests": ["security_anomaly"]},
+				"deposited": {"dialogue_state": "order_filed", "remove_quests": ["security_anomaly"]},
+				"stolen": {"dialogue_state": "warning_sounded", "add_quests": ["mass_appeal"]}
 			}
 		}
 	}

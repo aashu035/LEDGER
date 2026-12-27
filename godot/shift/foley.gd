@@ -6,7 +6,7 @@ var rng := RandomNumberGenerator.new()
 
 func _ready():
 	rng.seed = 1820
-	for key in ["slide", "glass", "clink", "knock", "rain"]:
+	for key in ["slide", "glass", "clink", "knock", "rain", "bell"]:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
 		player.stream = _make(key)
@@ -20,7 +20,7 @@ func play(effect: String):
 	voices[effect].play()
 
 func _make(kind: String) -> AudioStreamWAV:
-	var seconds: float = {"glass":1.6,"clink":0.55,"knock":0.52,"slide":0.22,"rain":4.0}[kind]
+	var seconds: float = {"glass":1.6,"clink":0.55,"knock":0.52,"slide":0.22,"rain":4.0,"bell":3.8}[kind]
 	var count := int(RATE*seconds)
 	var pcm := PackedByteArray()
 	pcm.resize(2*count)
@@ -34,6 +34,11 @@ func _make(kind: String) -> AudioStreamWAV:
 		low = lerpf(low, noise, 0.13)
 		var sample := 0.0
 		match kind:
+			"bell":
+				# Inharmonic partials with different ring-down times, plus the clapper impact.
+				sample = noise*0.28*exp(-120*t) + 0.31*exp(-1.5*t)*sin(a*164.7)
+				sample += 0.22*exp(-2.4*t)*sin(a*333.6) + 0.13*exp(-2.7*t)*sin(a*389.5)
+				sample += 0.09*exp(-5.8*t)*sin(a*875.2) + 0.07*exp(-8.6*t)*sin(a*1268.4)
 			"rain":
 				if rng.randf() < 0.0018:
 					drip = 0.021

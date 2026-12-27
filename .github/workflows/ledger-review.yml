@@ -109,7 +109,7 @@ jobs:
           if (Test-Path godot/shift/field_trial.tscn) {
             Invoke-LedgerProbe (Resolve-Path stitch/checks/vault_assets.gd).Path 60 '--inventory' '^Vault asset failures 0$'
             Invoke-LedgerProbe (Resolve-Path stitch/checks/flail.gd).Path 60 '--contact' '^Flail samples [0-9]+ failures 0$'
-            foreach ($route in 'normal','turn','pause','range','miss','release') {
+            foreach ($route in 'normal','turn','pause','range','miss','release','appeal','late','clearance','restart') {
               Invoke-LedgerProbe 'res://shift/checks/field_route.gd' 20 "--$route" '^Field route failures 0$'
             }
           }
