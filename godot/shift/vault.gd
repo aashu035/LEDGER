@@ -47,6 +47,10 @@ func _wall(at: Vector3, size: Vector3):
 	# Admit the west key through the glazing. Mullions and columns still cast.
 	if at.x < -5.5:
 		face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Keep the sill and lintel opaque to the sun below and above the glazing.
+		for y in [0.46,5.54]:
+			var stop: MeshInstance3D = _box(board,Vector3(at.x,y,at.z),Vector3(size.x,0.92,size.z),stone)
+			stop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_solid($Masonry,at,size)
 
 # Cast iron stock. Batch repeated profiles by material, then flush per wall
@@ -254,7 +258,7 @@ func _portcullis():
 	_passage()
 	_roof()
 	_rear()
-	_lamp(board,Vector3(0,2,-8.5),"ffbb78",4,5)
+	_lamp(board,Vector3(0,2,-8.5),"ffbb78",2.55,5)
 	var clock := Vector3(0,4.3,-6.68)
 	_peg(board,clock,1.15,0.085,window).rotation.x = PI/2
 	for r in [0.87,1.13,1.21,1.29]:
@@ -303,8 +307,9 @@ func _build_vault():
 		if child is DirectionalLight3D:
 			child.rotation_degrees = Vector3(-26,-113,0)
 			child.directional_shadow_max_distance = 19
-			child.light_energy = 2.0
-			child.light_color = Color("ffc27f")
+			child.light_energy = 1.76
+			child.light_color = Color("ffc68d")
+			child.light_specular = 0.66
 			child.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_wall(Vector3(0,-0.2,-1.5),Vector3(11.5,0.36,19.5))
 	_wall(Vector3(0,6.2,0),Vector3(11.5,0.4,16))
