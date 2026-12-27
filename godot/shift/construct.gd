@@ -56,6 +56,8 @@ func build(s):
 	var rim: Material = s.brass
 	var steel: Material = s.Finish.metal("697978",0.36,0.62)
 	var enamel: Material = s.Finish.metal("d3c5a9",0.35,0.12)
+	for cast_metal in [steel,enamel]:
+		cast_metal.set_shader_parameter("rigid_wear",true)
 	add_child(body)
 	body.add_child(shoulder)
 	body.add_child(rear)

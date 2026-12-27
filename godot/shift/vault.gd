@@ -5,9 +5,9 @@ const WELL := Vector3(1.65,1.39,-6.35)
 const COVER := 2
 var gate := StaticBody3D.new()
 var stone := Finish.metal("49555a",0.73,0.09)
-var slate := Finish.metal("202d36",0.46,0.17)
+var slate := _paving("303337")
 var glass := ShaderMaterial.new()
-var tile := Finish.metal("303c44",0.34,0.23)
+var tile := _paving("38393c")
 var window := _lit("b1dfeb")
 var fire := _lit("ffd9a1")
 var alarm := _lit("e0532b")
@@ -15,6 +15,13 @@ var border: MeshInstance3D
 var pulse_ring: MeshInstance3D
 var socket: MeshInstance3D
 var clock_hand := Node3D.new()
+
+func _paving(tint: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shift/paving.gdshader")
+	m.set_shader_parameter("fields",preload("res://shift/surface_fields.res"))
+	m.set_shader_parameter("base",Color(tint))
+	return m
 
 func _lit(hex: String) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -272,6 +279,8 @@ func _portcullis():
 	_lamp(board,WELL+Vector3(0,0.3,0.25),"61dfff",0.52,2.2)
 
 func _build_vault():
+	for metal in [patina,brass,trim,iron]:
+		metal.set_shader_parameter("rigid_wear",true)
 	glass.shader = preload("res://shift/rain.gdshader")
 	glass.set_shader_parameter("fields",preload("res://shift/surface_fields.res"))
 	glass.set_shader_parameter("skyline",preload("res://shift/city.png"))
