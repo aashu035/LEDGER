@@ -43,7 +43,10 @@ func _solid(parent: PhysicsBody3D, at: Vector3, size: Vector3):
 	c.position = at
 
 func _wall(at: Vector3, size: Vector3):
-	_box(board,at,size,stone)
+	var face: MeshInstance3D = _box(board,at,size,stone)
+	# Admit the west key through the glazing. Mullions and columns still cast.
+	if at.x < -5.5:
+		face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_solid($Masonry,at,size)
 
 # Cast iron stock. Batch repeated profiles by material, then flush per wall
@@ -184,14 +187,14 @@ func _gallery(side: int):
 	_solid($Masonry,Vector3(side*5.25,3.0,0),Vector3(0.42,6,16))
 	for i in range(-2,3):
 		var at := Vector3(side*5.43,3,i*3.0)
-		_box(board,at,Vector3(0.07,4.1,2.33),glass)
+		_box(board,at,Vector3(0.07,4.1,2.33),glass).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for j in range(-2,3):
 			_beam(at+Vector3(-side*0.08,0,j*0.55),Vector3(0.11,4.16,0.074),iron)
 		for h in [-2.1,-1.3,0.2,1.75,2.1]:
 			_beam(at+Vector3(-side*0.13,h,0),Vector3(0.16,0.1,2.48),brass)
 		_loop(board,at+Vector3(-side*0.14,0.91,0),0.69,0.06,iron).rotation.z = PI/2
 		if i%2 == 0:
-			_lamp(board,at+Vector3(-side,0,0),"8ad5ff",2.8,6.2)
+			_lamp(board,at+Vector3(-side,0,0),"84c8ff" if side > 0 else "ffb17d",1.85,6.2)
 		# A riveted ventilation grille and deep sill below each window.
 		_beam(at+Vector3(-side*0.08,-2.55,0),Vector3(0.19,0.76,2.48),patina)
 		for j in 6:
@@ -216,7 +219,7 @@ func _gallery(side: int):
 		_peg(board,v,0.121,0.56,fire)
 		for k in [-1,1]:
 			_peg(board,v+Vector3.UP*0.29*k,0.178,0.10,brass)
-		_lamp(board,v-Vector3.UP*0.35,"ff9245",2.8,3.8)
+		_lamp(board,v-Vector3.UP*0.35,"ff9140",2.0,4.7)
 	for z in [-1.87,1.87]:
 		_column(1.72*side,z)
 	_wall(Vector3(side*3.38,3,-7.2),Vector3(4.5,6,0.43))
@@ -289,17 +292,20 @@ func _build_vault():
 	masonry.collision_layer = COVER
 	add_child(masonry)
 	lens.fov = 68
+	get_viewport().msaa_3d = Viewport.MSAA_2X
 	lens.environment.background_color = Color("24323a")
-	lens.environment.ambient_light_color = Color("c4e2ff")
-	lens.environment.ambient_light_energy = 0.38
+	lens.environment.ambient_light_color = Color("a8cbe9")
+	lens.environment.ambient_light_energy = 0.25
 	lens.environment.fog_enabled = true
-	lens.environment.fog_light_color = Color("506476")
-	lens.environment.fog_density = 0.022
+	lens.environment.fog_light_color = Color("39485c")
+	lens.environment.fog_density = 0.013
 	for child in get_children():
 		if child is DirectionalLight3D:
-			child.rotation_degrees = Vector3(-41,-65,0)
+			child.rotation_degrees = Vector3(-26,-113,0)
 			child.directional_shadow_max_distance = 19
-			child.light_energy = 1.23
+			child.light_energy = 2.0
+			child.light_color = Color("ffc27f")
+			child.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_wall(Vector3(0,-0.2,-1.5),Vector3(11.5,0.36,19.5))
 	_wall(Vector3(0,6.2,0),Vector3(11.5,0.4,16))
 	_wall(Vector3(0,3,8),Vector3(11.5,6,0.3))
@@ -320,5 +326,7 @@ func _build_vault():
 	border = _loop(board,Vector3.UP*0.048,RADIUS,0.033,alarm)
 	pulse_ring = _loop(board,Vector3.UP*0.24,1.0,0.035,alarm)
 	pulse_ring.hide()
-	_lamp(board,Vector3(-0.65,2.4,0.79),"ffb777",1.45,4.5)
-	_lamp(board,Vector3(0.51,2,-1.41),"8be4ff",2.3,4.4)
+	_lamp(board,Vector3(-0.65,2.4,0.79),"ffd3a6",1.22,4.5)
+	_lamp(board,Vector3(0.51,2,-1.41),"8be4ff",2.4,4.4)
+	_lamp(board,Vector3(-1.2,3.6,6.8),"ff9742",4.5,4.2)
+	_lamp(board,Vector3(1.25,2.5,3.7),"acd7ff",1.6,4.0)

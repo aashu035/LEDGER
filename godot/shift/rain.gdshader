@@ -23,6 +23,10 @@ void fragment() {
 	vec3 view = texture(skyline,uv).rgb;
 	vec3 colour = mix(view,vec3(dot(view,vec3(0.3,0.6,0.1))),0.45);
 	vec3 veil = mix(vec3(0.095,0.154,0.19),vec3(0.34,0.61,0.82),dusk);
-	ALBEDO = colour * vec3(0.78,0.86,0.94) + veil * (0.49 + mist.r * 0.61)
-			+ 0.21 * rivulet * streams.b;
+	// The setting sun is on the west bank, over the far end of the hall.
+	float west = step(world.x,0.0);
+	float glow = exp(-0.035*pow(abs(pane.x+2.3),2.0)-0.33*pow(abs(pane.y-2.75),2.0));
+	vec3 horizon = mix(veil*0.68,vec3(0.95,0.49,0.22)*(0.32+glow),west);
+	vec3 tint = mix(vec3(0.61,0.76,0.88),vec3(0.98,0.71,0.55),west);
+	ALBEDO = colour*tint + horizon*(0.37+mist.r*0.55)+0.14*rivulet*streams.b;
 }
