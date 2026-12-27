@@ -1,8 +1,13 @@
-# The vault
+# The Appeal
 
-Standalone first-person practice room for the After Hours sentry. The encounter uses the existing directive, in-memory Ledger and articulated hand. It has no dialogue cards or save. The locked district remains separate.
+Standalone first-person vault encounter for the After Hours sentry. The encounter uses the existing directive, in-memory Ledger and articulated hand. It has no dialogue cards or save. The locked district remains separate.
 
-Use WASD or arrows to move, mouse to look and Shift to run. Inside the ring, put a column between you and the bailiff before impact. Outside the ring the strike cannot reach you. During recovery get close, aim at the glass and hold E. A broken line of sight, releasing E or pausing interrupts the pull. Carry the directive to the blue socket beneath the clock. Press E, then walk through the gate. Two strikes end the attempt. Esc pauses, R restarts and Q quits when paused or finished. M toggles sound.
+Use WASD or arrows to move, mouse to look and Shift to run. Inside the ring, put a column between you and the bailiff before impact. Outside the ring the strike cannot reach you. During recovery get close, aim at the glass and hold E. A broken line of sight, releasing E or pausing interrupts the pull. Carry the directive to the clock. Aim at a socket to see the consequence. E commits the delivery once.
+
+- The blue circle on the right files the order quietly. The ward loses its appeal. The gate stays open.
+- The diamond beneath the bell on the left warns the ward. The Ledger records the diversion as theft. Run through while the gate is up. If you miss it, wait for the next toll. The bell repeats every six seconds.
+
+Both deliveries link to the extraction in this attempt’s in-memory Ledger. A retry clears the attempt. Two strikes end the attempt. Esc pauses, R restarts and Q quits when paused or finished. M toggles sound.
 
 ## Run from the repository root
 
@@ -15,13 +20,13 @@ godot --path godot res://shift/field_trial.tscn -- --after-hours --ledger-test
 
 ## Replay
 
-This is an offline scripted input benchmark. It reads results for assertions. It never sets position, state, RNG or winning inputs from live answers. The normal route loses, retries, hides behind the left column, extracts and exits. The other routes change or omit inputs. No human playtest or performance claim follows from a replay.
+This is an offline scripted input benchmark. It reads results for assertions. It never sets position, state, RNG or winning inputs from live answers. The normal route loses, retries, hides behind the left column, extracts and exits. The appeal route rings the bell. Late pauses and misses the gate, clearance stops under it, and restart checks the new attempt. Other routes change or omit combat inputs. No human playtest or performance claim follows from a replay.
 
 ```sh
-for route in normal release turn pause miss range; do
+for route in normal release turn pause miss range appeal late clearance restart; do
   godot --headless --fixed-fps 20 --path godot --script res://shift/checks/field_route.gd -- --after-hours --ledger-test "--$route" || exit 1
 done
-godot --write-movie /tmp/vault.avi --fixed-fps 20 --path godot --script res://shift/checks/field_route.gd -- --after-hours --ledger-test
+godot --write-movie /tmp/appeal.avi --fixed-fps 20 --path godot --script res://shift/checks/field_route.gd -- --after-hours --ledger-test --appeal
 ```
 
 The vault uses the city illustration as a material behind wet glass and inside the orb. See CREDITS.txt for the hand, typeface and engine.
