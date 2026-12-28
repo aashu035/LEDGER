@@ -198,6 +198,8 @@ Leave the cup in Imara’s pocket. The bell in this room is the public call for 
 ## Cross the dial
 The bailiff winds a chained weight to either side. The expanding strike covers the marked floor. An exposed position at impact costs a wound. Outside the perimeter or behind a pillar the player can wait it out. A second hit ends the attempt. Retreat and circle to either side before the next impact.
 
+Use the same pillar to block two blows in succession and the bailiff remembers the walk. If Imara waits through recovery, the next windup lights a band on the iron. Her footsteps return without her. The large ring goes dark. Only the small dial at her old position will take the blow. Let her walk straight up to the bailiff while it watches the wrong woman. Step back into the dial too soon and it catches her. A different pillar or a blow waited out beyond the ordinary ring breaks the pattern.
+
 On recovery the rim changes colour. Approach until the sight closes around the glass. Hold E for 0.70 seconds during the 2.30-second opening. Breaking aim, losing the sightline or releasing early cancels the pull. The hand lifts the order out of the chest. The bailiff folds. The clock is still going.
 
 ## One directive

@@ -6,6 +6,14 @@ In the City of Arrears, a memory can pay a debt. Imara has taken a mechanical ba
 
 [Play and replay the encounter](godot/shift/FIELD-TRIAL.md) · [Read the campaign](research/the-appeal/Hours.md) · [Review the changes](stitch/README.md)
 
+## Make the bailiff miss
+
+Hide behind the same pillar for two strikes. Let the recovery window close. The bailiff replays your steps and attacks your last hiding place. When the pillar lights up, leave the small dial. For that blow you can stand in the open. Step back into the dial and the pillar will not protect you.
+
+![Three matched pairs of play frames. The revised pillar warns the player, a dial marks the old position and the player escapes a hit.](research/the-appeal/echo-comparison.jpg)
+
+*Same scripted inputs with sound muted.* On the left, the earlier build at 9b5b680 wounds Imara in the open. On the right, the new cast misses her at the same coordinates. The [eight input routes](godot/shift/FIELD-TRIAL.md#replay) include standing still, returning to danger and breaking the pattern.
+
 ## Inside the vault
 
 ![Three matched camera views. Left shows the original hall, bailiff and gate. Right shows the new lighting, articulated mask and appeal bell.](research/the-appeal/vault-comparison.jpg)
