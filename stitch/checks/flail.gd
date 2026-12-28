@@ -29,18 +29,24 @@ func run():
 			f.phase = phase
 			var min_y := INF
 			var max_step := 0.0
+			var reach := 0.0
 			var last := Vector3.ZERO
 			var frames := ceili(durations[phase]*120)
 			for i in frames+1:
 				f.t = durations[phase]*float(i)/frames
 				rig.pose(f,0.0)
 				var verts: PackedVector3Array = rig.chain.global_transform*points
-				for v in verts: min_y = minf(min_y,v.y)
+				for v in verts:
+					min_y = minf(min_y,v.y)
+					reach = maxf(reach,Vector2(v.x,v.z).length())
 				var now: Vector3 = rig.chain.to_global(Vector3(0,-0.51,0))
 				if i > 0: max_step = maxf(max_step,last.distance_to(now))
 				last = now
 				samples += 1
-			print(side," ",phase," bottom ",min_y," m, largest step ",max_step," m")
+			print(side," ",phase," bottom ",min_y," m, largest step ",max_step," m, reach ",reach," m")
+			# Sweep the entire head about the mount, including every facing.
+			# The closest rim is hypot(1.72,1.87) - 0.60 = 1.94 m.
+			if reach > 1.92: failures += 1
 			if min_y < floor_y or not is_finite(min_y) or max_step > 0.25: failures += 1
 	# Carry the previous sample through real transitions. A reset at each clip
 	# missed a 2.546 m teleport when the next cast changed sides.
