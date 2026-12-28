@@ -19,6 +19,8 @@ const BELL := BellRig.SOCKET
 const INTERVAL := 6.0
 var appeal := BellRig.new()
 var beacon := OmniLight3D.new()
+var memory := preload("res://shift/cast_memory.gd").new()
+var echo_seal := preload("res://shift/echo_seal.gd").new()
 var delivering_to := Vector3.ZERO
 var toll_time := 0.0
 var opened: bool:
@@ -37,6 +39,7 @@ func _ready():
 	get_tree().auto_accept_quit = false
 	_build_vault()
 	_spawn()
+	board.add_child(echo_seal)
 	board.add_child(appeal)
 	appeal.build(self)
 	board.add_child(beacon)
@@ -199,12 +202,36 @@ func _appeal_cycle(dt: float):
 func _flat() -> Vector3:
 	return Vector3(player.position.x,0,player.position.z)
 
-func _visible_from(origin: Vector3) -> bool:
+func _obstruction(origin: Vector3) -> Dictionary:
 	var ray := PhysicsRayQueryParameters3D.create(origin,lens.global_position,COVER)
-	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+	return get_world_3d().direct_space_state.intersect_ray(ray)
+
+func _visible_from(origin: Vector3) -> bool:
+	return _obstruction(origin).is_empty()
 
 func _exposed() -> bool:
 	return _flat().length() <= RADIUS and _visible_from(Vector3.UP*1.35)
+
+# Called once per impact by Fight.tick. Looking up HUD hints must never
+# teach the sentry or consume an echo.
+func _impact() -> bool:
+	var at := _flat()
+	if memory.active:
+		var hit := memory.threatens(at)
+		memory.clear()
+		echo_seal.hide()
+		return hit
+	if at.length() > RADIUS:
+		memory.clear()
+		return false
+	var cover := _obstruction(Vector3.UP*1.35)
+	# Within this ring the four pillar cylinders share one Masonry body.
+	# Each has its own shape index, even on the same wall.
+	memory.block(cover.get("shape",-1),at)
+	return cover.is_empty()
+
+func _echo_time() -> float:
+	return fight.t + (Fight.WINDUP if fight.phase == "sweep" else 0.0)
 
 func _focused(target: Vector3) -> bool:
 	var offset := target-lens.global_position
@@ -241,19 +268,34 @@ func _physics_process(dt):
 		engaged = true
 		if DisplayServer.get_name() != "headless": clang.play()
 	if not fight.extracted():
-		sentinel.rotation.y = atan2(player.position.x,player.position.z)
+		var aim_at := _flat()
+		if engaged: memory.track(aim_at)
+		if memory.active:
+			var fraction := _echo_time()/(Fight.WINDUP+Fight.SWEEP)
+			aim_at = memory.replay(smoothstep(0.0,0.8,fraction))
+			echo_seal.advance(memory,fraction)
+		sentinel.rotation.y = rotate_toward(sentinel.rotation.y,atan2(aim_at.x,aim_at.z),4.0*dt)
 	if engaged and fight.phase != "hit" and (fight.phase != "fall" or fight.t < 2.0):
-		var result: String = fight.tick(dt,pulling and near_core,_exposed)
+		var result: String = fight.tick(dt,pulling and near_core,_impact)
 		match result:
 			"swing": foley.play("slide")
 			"chain":
-				if DisplayServer.get_name() != "headless": clang.play()
+				memory.on_windup()
+				if memory.active:
+					var owner_id: int = $Masonry.shape_find_owner(memory.last_pillar)
+					var pillar: CollisionShape3D = $Masonry.shape_owner_get_owner(owner_id)
+					echo_seal.reveal(memory,pillar.global_position)
+					echo_seal.advance(memory,0.0)
+					foley.play("glass")
+				elif DisplayServer.get_name() != "headless":
+					clang.play()
 			"brace": foley.play("knock")
 			"blood":
 				hurt.color.a = 0.51
 				foley.play("knock")
 				cooldown = 0.85
 			"taken":
+				memory.clear()
 				hand.show()
 				hand.play_extraction(sentinel.core)
 			"blocked": _finish("Directive refused")
@@ -268,8 +310,8 @@ func _physics_process(dt):
 
 func _feedback(dist: float, near_core: bool):
 	var exposed := _exposed()
-	border.visible = not fight.extracted()
-	pulse_ring.visible = fight.phase == "sweep"
+	border.visible = not fight.extracted() and not memory.active
+	pulse_ring.visible = fight.phase == "sweep" and not memory.active
 	if pulse_ring.visible:
 		pulse_ring.scale = Vector3.ONE*maxf(0.1,RADIUS*fight.t/Fight.SWEEP)
 	alarm.albedo_color = Color("6de7ff") if fight.phase == "brace" else Color("fd5333")
@@ -302,9 +344,18 @@ func _feedback(dist: float, near_core: bool):
 			prompt.text = "E    Ring for appeals   /   Your theft goes on record" if _focused(BELL) else "E    Open quietly   /   The ward loses its appeal"
 	elif not engaged:
 		prompt.text = "Shelter behind a pillar when the chain swings"
+	elif memory.active:
+		objective.text = "The bailiff is striking your memory"
+		var warning := "Leave the marked circle!" if memory.threatens(_flat()) else "Clear of the mark. Approach the glass."
+		prompt.text = "%s     /     %.1f s" % [warning,Fight.WINDUP+Fight.SWEEP-_echo_time()]
+		status.text = "Only your old position will be hit."
 	elif fight.phase == "hit":
 		prompt.text = "Hit!    Get out of the ring"
 	elif fight.phase == "brace":
+		if memory.pending:
+			status.text = "It remembers that pillar. Move before the next blow."
+		elif memory.last_pillar >= 0:
+			status.text = "Hide here twice and it learns your steps."
 		var hint := "Hold E    Draw the directive" if near_core else "Move in and aim at the glass"
 		prompt.text = "%s     /     %.1f s" % [hint, Fight.RECOVERY-fight.t]
 	elif exposed:

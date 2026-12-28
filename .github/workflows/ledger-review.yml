@@ -112,6 +112,9 @@ jobs:
             foreach ($route in 'normal','turn','pause','range','miss','release','appeal','late','clearance','restart') {
               Invoke-LedgerProbe 'res://shift/checks/field_route.gd' 20 "--$route" '^Field route failures 0$'
             }
+            foreach ($route in 'bait','stay','return','swap','outside','early','break','reset') {
+              Invoke-LedgerProbe 'res://shift/checks/echo_route.gd' 20 "--$route" '^Echo failures 0$'
+            }
           }
 
   vault-views:
