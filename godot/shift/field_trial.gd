@@ -59,7 +59,7 @@ func _ready():
 		child.process_mode = Node.PROCESS_MODE_PAUSABLE
 
 func _spawn():
-	sentinel = preload("res://shift/construct.gd").new()
+	sentinel = preload("res://shift/vault_bailiff.gd").new()
 	board.add_child(sentinel)
 	sentinel.build(self)
 	sentinel.scale = Vector3.ONE*1.83
@@ -257,6 +257,7 @@ func _physics_process(dt):
 				hand.show()
 				hand.play_extraction(sentinel.core)
 			"blocked": _finish("Directive refused")
+	if fight.phase == "hit": fight.t = 0.85-cooldown
 	if fight.phase == "hit" and cooldown <= 0:
 		if fight.wounds >= 2: _finish("The vault kept you")
 		else: fight._next()
