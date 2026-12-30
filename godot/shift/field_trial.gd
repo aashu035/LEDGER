@@ -6,9 +6,11 @@ var player := CharacterBody3D.new()
 var foley := preload("res://shift/foley.gd").new()
 var clang := AudioStreamPlayer3D.new()
 var objective := Label.new()
+var title := Label.new()
+var wound_limit := 2
 var prompt := Label.new()
 var status := Label.new()
-var sight := preload("res://shift/vault_sight.gd").new()
+var sight = preload("res://shift/vault_sight.gd").new()
 var hurt := ColorRect.new()
 var engaged := false
 var pulling := false
@@ -106,7 +108,6 @@ func _hud():
 	hurt.size = Vector2(1280,720)
 	hurt.color = Color(0.84,0.045,0,0)
 	layer.add_child(sight)
-	var title := Label.new()
 	_label(layer,title,26,16,"ffe2af")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	title.position.x = 42
@@ -132,7 +133,8 @@ func _pause(value: bool):
 	get_tree().paused = value
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if value else Input.MOUSE_MODE_CAPTURED
 	if value:
-		prompt.text = "Paused     /     Esc   Resume     /     R   Restart     /     Q   Quit"
+		var other := "Practice" if scene_file_path.ends_with("reckoning.tscn") else "Reckoning"
+		prompt.text = "Paused    /    Esc   Resume    /    R   Restart    /    F2   %s    /    Q   Quit" % other
 		sight.update_aim(false,0.0,false)
 
 func _input(event):
@@ -142,6 +144,11 @@ func _input(event):
 			_pause(not get_tree().paused)
 			return
 		if get_tree().paused or not outcome.is_empty():
+			if event.keycode == KEY_F2:
+				var practice := scene_file_path.ends_with("reckoning.tscn")
+				get_tree().paused = false
+				get_tree().change_scene_to_file("res://shift/field_trial.tscn" if practice else "res://shift/reckoning.tscn")
+				return
 			if event.keycode == KEY_R:
 				get_tree().paused = false
 				get_tree().reload_current_scene()
@@ -253,6 +260,9 @@ func _move(dt: float):
 		steps -= 1.8
 		foley.play("slide")
 
+func _advance_cast(dt: float, near_core: bool) -> String:
+	return fight.tick(dt,pulling and near_core,_impact)
+
 func _physics_process(dt):
 	if get_tree().paused or not outcome.is_empty(): return
 	_move(dt)
@@ -276,7 +286,7 @@ func _physics_process(dt):
 			echo_seal.advance(memory,fraction)
 		sentinel.rotation.y = rotate_toward(sentinel.rotation.y,atan2(aim_at.x,aim_at.z),4.0*dt)
 	if engaged and fight.phase != "hit" and (fight.phase != "fall" or fight.t < 2.0):
-		var result: String = fight.tick(dt,pulling and near_core,_impact)
+		var result := _advance_cast(dt,near_core)
 		match result:
 			"swing": foley.play("slide")
 			"chain":
@@ -301,7 +311,7 @@ func _physics_process(dt):
 			"blocked": _finish("Directive refused")
 	if fight.phase == "hit": fight.t = 0.85-cooldown
 	if fight.phase == "hit" and cooldown <= 0:
-		if fight.wounds >= 2: _finish("The vault kept you")
+		if fight.wounds >= wound_limit: _finish("The vault kept you")
 		else: fight._next()
 	sentinel.pose(fight,dt)
 	if opened and player.position.z < -8.35:
