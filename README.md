@@ -6,7 +6,11 @@ In the City of Arrears, a memory can pay a debt. Imara has taken a mechanical ba
 
 [Play and replay the encounter](godot/shift/FIELD-TRIAL.md) · [Read the campaign](research/the-appeal/Hours.md) · [Review the changes](stitch/README.md)
 
-## Make the bailiff miss
+## Reckoning
+
+Three clockwork birds guard the bailiff’s glass. Shoot a bird three times or catch its bolt and turn it back. Break all three seals, then step into the swing. Only a counter in the open gives you the 2.3 seconds to pull the directive free.
+
+## Make the bailiff miss in practice
 
 Hide behind the same pillar for two strikes. Let the recovery window close. The bailiff replays your steps and attacks your last hiding place. When the pillar lights up, leave the small dial. For that blow you can stand in the open. Step back into the dial and the pillar will not protect you.
 
@@ -26,10 +30,10 @@ Install Godot 4.7.2 and run these commands from the repository root with an isol
 
 ```sh
 godot --headless --path godot --import
-godot --path godot res://shift/field_trial.tscn -- --after-hours --ledger-test
+godot --path godot res://shift/reckoning.tscn -- --after-hours --ledger-test
 ```
 
-Move with **WASD**, look with the **mouse** and sprint with **Shift**. Break the bailiff’s line of sight with a pillar. When the rim changes colour, approach the glass and hold **E**. Aim at either socket to preview its consequence. Press **E** to commit. **Esc** pauses the game.
+Move with **WASD**, look with the **mouse** and sprint with **Shift**. Fire with **left click**, face incoming bolts and tap **right click** to reflect. Parry the bailiff or dash through impact with **Space**. Aim at the glass and hold **E**. Press **Esc** then **F2** for the original practice room. Aim at either socket to preview its consequence. Press **E** to commit. **Esc** pauses the game.
 
 ## Explore the proposed case
 
