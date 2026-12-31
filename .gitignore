@@ -1,0 +1,6 @@
+*
+!/.gitignore
+!/README.md
+!/restore.mjs
+!/archive/
+!/archive/*.bin
